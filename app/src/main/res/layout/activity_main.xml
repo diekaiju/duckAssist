@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <WebView
+    <org.duckassist.app.DuckWebView
         android:id="@+id/chatWebView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

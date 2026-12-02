@@ -85,6 +85,8 @@ public class MainActivity extends Activity {
     private final static int FILE_CHOOSER_REQUEST_CODE = 1;
     private final static int CAMERA_REQUEST_CODE = 2;
     private final static int CAMERA_PERMISSION_REQUEST_CODE = 124;
+    private final static int WEB_CAMERA_PERMISSION_REQUEST_CODE = 125;
+    private PermissionRequest pendingWebPermissionRequest = null;
     private Uri cameraImageUri = null;
     private final String TAG = "duckAssist";
     private final boolean restricted = false;
@@ -373,6 +375,45 @@ public class MainActivity extends Activity {
             "                }" +
             "            });" +
             "        };" +
+            "        navigator.clipboard.readText = function() {" +
+            "            return new Promise((resolve, reject) => {" +
+            "                try {" +
+            "                    var text = Android.readClipboardText();" +
+            "                    resolve(text !== null && text !== undefined ? String(text) : '');" +
+            "                } catch(e) {" +
+            "                    reject(e);" +
+            "                }" +
+            "            });" +
+            "        };" +
+            "    }" +
+            "    if (navigator.permissions && navigator.permissions.query) {" +
+            "        var origQuery = navigator.permissions.query.bind(navigator.permissions);" +
+            "        navigator.permissions.query = function(desc) {" +
+            "            if (desc && (desc.name === 'clipboard-read' || desc.name === 'clipboard-write')) {" +
+            "                return Promise.resolve({ state: 'granted', onchange: null });" +
+            "            }" +
+            "            return origQuery(desc);" +
+            "        };" +
+            "    }" +
+            "})();";
+
+    private final String AUTOCORRECT_JS = "(function() {" +
+            "    if (window.__duckAutocorrectInjected) return;" +
+            "    window.__duckAutocorrectInjected = true;" +
+            "    function enableAutocorrect(el) {" +
+            "        if (!el) return;" +
+            "        if (el.getAttribute('autocorrect') !== 'on') el.setAttribute('autocorrect', 'on');" +
+            "        if (el.getAttribute('spellcheck') !== 'true') el.setAttribute('spellcheck', 'true');" +
+            "        if (el.getAttribute('autocomplete') === 'off') el.removeAttribute('autocomplete');" +
+            "    }" +
+            "    function scan() {" +
+            "        var els = document.querySelectorAll('textarea, [contenteditable=\"true\"]');" +
+            "        for (var i = 0; i < els.length; i++) enableAutocorrect(els[i]);" +
+            "    }" +
+            "    scan();" +
+            "    var target = document.body || document.documentElement;" +
+            "    if (target && typeof MutationObserver !== 'undefined') {" +
+            "        new MutationObserver(scan).observe(target, { childList: true, subtree: true });" +
             "    }" +
             "})();";
 
@@ -1293,6 +1334,41 @@ public class MainActivity extends Activity {
                 Toast.makeText(MainActivity.this, R.string.url_copied, Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    @JavascriptInterface
+    public String readClipboardText() {
+        final java.util.concurrent.atomic.AtomicReference<String> result = new java.util.concurrent.atomic.AtomicReference<>("");
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(() -> {
+            try {
+                String url = chatWebView != null ? chatWebView.getUrl() : null;
+                if (url != null && (url.startsWith("https://duck.ai")
+                        || url.startsWith("https://www.duck.ai")
+                        || url.startsWith("https://duckduckgo.com")
+                        || url.startsWith("https://www.duckduckgo.com"))) {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null && clipboard.hasPrimaryClip()) {
+                        ClipData clip = clipboard.getPrimaryClip();
+                        if (clip != null && clip.getItemCount() > 0) {
+                            CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+                            if (text != null) {
+                                result.set(text.toString());
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed to read clipboard", t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(1, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        return result.get();
     }
 
     @JavascriptInterface
@@ -2676,6 +2752,27 @@ public class MainActivity extends Activity {
                     mUploadMessage = null;
                 }
             }
+        } else if (requestCode == WEB_CAMERA_PERMISSION_REQUEST_CODE) {
+            PermissionRequest pending = pendingWebPermissionRequest;
+            pendingWebPermissionRequest = null;
+            if (pending != null) {
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    java.util.List<String> grantList = new java.util.ArrayList<>();
+                    for (String resource : pending.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                || PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                            grantList.add(resource);
+                        }
+                    }
+                    if (!grantList.isEmpty()) {
+                        pending.grant(grantList.toArray(new String[0]));
+                    } else {
+                        pending.deny();
+                    }
+                } else {
+                    pending.deny();
+                }
+            }
         }
     }
 
@@ -3238,6 +3335,7 @@ public class MainActivity extends Activity {
             isPageLoadingComplete = true;
             safeEvaluateJavascript(view, BLOB_JS);
             safeEvaluateJavascript(view, CLIPBOARD_JS);
+            safeEvaluateJavascript(view, AUTOCORRECT_JS);
             safeEvaluateJavascript(view, IMAGE_ZOOM_MONITOR_JS);
             SharedPreferences prefs = view.getContext().getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
             if (prefs.getBoolean("rtl_resolver", false)) {
@@ -3323,13 +3421,33 @@ public class MainActivity extends Activity {
         @Override
         public void onPermissionRequest(final PermissionRequest request) {
             MainActivity.this.runOnUiThread(() -> {
+                boolean needsCamera = false;
+                java.util.List<String> grantList = new java.util.ArrayList<>();
                 for (String resource : request.getResources()) {
-                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                        request.grant(new String[] { resource });
-                        return;
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                        needsCamera = true;
+                        grantList.add(resource);
+                    } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                        grantList.add(resource);
                     }
                 }
-                request.deny();
+
+                if (grantList.isEmpty()) {
+                    request.deny();
+                    return;
+                }
+
+                if (needsCamera && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    if (pendingWebPermissionRequest != null) {
+                        pendingWebPermissionRequest.deny();
+                    }
+                    pendingWebPermissionRequest = request;
+                    requestPermissions(new String[] { Manifest.permission.CAMERA },
+                            WEB_CAMERA_PERMISSION_REQUEST_CODE);
+                    return;
+                }
+
+                request.grant(grantList.toArray(new String[0]));
             });
         }
 
