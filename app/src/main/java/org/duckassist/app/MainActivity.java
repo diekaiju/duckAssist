@@ -1817,6 +1817,11 @@ public class MainActivity extends Activity {
                 }
 
                 @JavascriptInterface
+                public void exportAllChats(String format) {
+                    exportAllSavedChats(format);
+                }
+
+                @JavascriptInterface
                 public void dismissViewer() {
                     runOnUiThread(() -> {
                         if (chatsViewerDialog != null) {
@@ -1853,6 +1858,132 @@ public class MainActivity extends Activity {
             if (window != null) {
                 window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
                 window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            }
+        });
+    }
+
+    private void exportAllSavedChats(String format) {
+        final boolean isMarkdown = "md".equalsIgnoreCase(format) || "markdown".equalsIgnoreCase(format);
+        final String ext = isMarkdown ? ".md" : ".json";
+        final String mimetype = isMarkdown ? "text/markdown" : "application/json";
+        final String timestamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(new Date());
+        final String desiredName = "duckassist_chats_" + timestamp + ext;
+
+        if (!checkDownloadPermissions()) {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "Storage permission required to export chats", Toast.LENGTH_SHORT).show());
+            return;
+        }
+
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                String cachedJson = ChatDatabaseHelper.getInstance(MainActivity.this).getCachedChatsJson();
+                if (cachedJson == null || cachedJson.isEmpty() || cachedJson.equals("{}")) {
+                    cachedJson = lastFetchedChatsJson;
+                }
+                if (cachedJson == null || cachedJson.isEmpty() || cachedJson.equals("{}")) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "No saved chats to export", Toast.LENGTH_SHORT).show());
+                    return;
+                }
+
+                String content;
+                int count = 0;
+                if (isMarkdown) {
+                    StringBuilder md = new StringBuilder("# duckAssist Saved Chats Export\n\n");
+                    org.json.JSONObject root = new org.json.JSONObject(cachedJson);
+                    org.json.JSONObject idb = root.optJSONObject("indexedDB");
+                    if (idb != null) {
+                        java.util.Iterator<String> dbNames = idb.keys();
+                        while (dbNames.hasNext()) {
+                            org.json.JSONObject stores = idb.optJSONObject(dbNames.next());
+                            if (stores == null) continue;
+                            java.util.Iterator<String> storeNames = stores.keys();
+                            while (storeNames.hasNext()) {
+                                String sName = storeNames.next();
+                                if ("chat-images".equals(sName)) continue;
+                                org.json.JSONArray items = stores.optJSONArray(sName);
+                                if (items == null) continue;
+                                for (int i = 0; i < items.length(); i++) {
+                                    org.json.JSONObject chat = items.optJSONObject(i);
+                                    if (chat == null) continue;
+                                    org.json.JSONArray msgs = chat.optJSONArray("messages");
+                                    if (msgs == null && chat.optJSONObject("value") != null) {
+                                        chat = chat.optJSONObject("value");
+                                        msgs = chat.optJSONArray("messages");
+                                    }
+                                    if (msgs == null) continue;
+                                    String title = chat.optString("title", "Untitled Chat").replaceAll("[\\r\\n]+", " ").trim();
+                                    String model = chat.optString("model", "Duck.ai Model");
+                                    md.append("## ").append(title).append("\n*Model: ").append(model).append("*\n\n");
+                                    for (int m = 0; m < msgs.length(); m++) {
+                                        org.json.JSONObject msg = msgs.optJSONObject(m);
+                                        if (msg == null) continue;
+                                        String role = msg.optString("role", "user");
+                                        String label = "user".equalsIgnoreCase(role) ? "**User:**" : "**Assistant:**";
+                                        String txt = msg.optString("content", msg.optString("message", msg.optString("text", "")));
+                                        md.append(label).append("\n\n").append(txt).append("\n\n");
+                                    }
+                                    md.append("---\n\n");
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                    content = md.toString();
+                } else {
+                    content = cachedJson;
+                    count = 1;
+                }
+
+                if (count == 0) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "No saved chats to export", Toast.LENGTH_SHORT).show());
+                    return;
+                }
+
+                String filename = resolveUniqueDownloadFilename(desiredName);
+                Uri fileUri = null;
+                byte[] bytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimetype);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                            Environment.DIRECTORY_DOWNLOADS + File.separator + "duck.ai");
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri != null) {
+                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                            out.write(bytes);
+                            fileUri = uri;
+                        }
+                    }
+                } else {
+                    File dir = new File(
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                            "duck.ai");
+                    if (!dir.exists()) dir.mkdirs();
+                    File file = new File(dir, filename);
+                    try (FileOutputStream out = new FileOutputStream(file)) {
+                        out.write(bytes);
+                        fileUri = Uri.fromFile(file);
+                    }
+                    MediaScannerConnection.scanFile(MainActivity.this,
+                            new String[] { file.getAbsolutePath() }, new String[] { mimetype }, null);
+                }
+
+                final Uri finalUri = fileUri;
+                runOnUiThread(() -> {
+                    if (finalUri != null) {
+                        Toast.makeText(MainActivity.this,
+                                "Exported chats to Downloads/duck.ai/" + filename,
+                                Toast.LENGTH_LONG).show();
+                        showDownloadNotification(filename, mimetype, finalUri);
+                    }
+                });
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to export all chats", t);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Export failed: " + t.getMessage(), Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -2517,13 +2648,53 @@ public class MainActivity extends Activity {
         return filename;
     }
 
+    private String resolveUniqueDownloadFilename(String desiredName) {
+        if (desiredName == null || desiredName.trim().isEmpty()) {
+            desiredName = "download";
+        }
+        desiredName = desiredName.trim();
+        int dotIndex = desiredName.lastIndexOf('.');
+        String base = dotIndex > 0 ? desiredName.substring(0, dotIndex) : desiredName;
+        String ext = dotIndex > 0 ? desiredName.substring(dotIndex) : "";
+
+        String candidate = desiredName;
+        int counter = 1;
+        while (downloadFileExists(candidate)) {
+            candidate = base + " (" + counter + ")" + ext;
+            counter++;
+            if (counter > 500) break;
+        }
+        return candidate;
+    }
+
+    private boolean downloadFileExists(String filename) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            String selection = MediaStore.MediaColumns.DISPLAY_NAME + " = ? AND "
+                    + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?";
+            String[] selectionArgs = new String[] { filename, "%" + Environment.DIRECTORY_DOWNLOADS + "%duck.ai%" };
+            try (android.database.Cursor cursor = getContentResolver().query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    new String[] { MediaStore.MediaColumns._ID },
+                    selection,
+                    selectionArgs,
+                    null)) {
+                return cursor != null && cursor.moveToFirst();
+            } catch (Exception e) {
+                return false;
+            }
+        } else {
+            File path = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "duck.ai");
+            return new File(path, filename).exists();
+        }
+    }
+
     private void promptAndSaveBlob(String base64Data, String mimetype, String contentDisposition, String currentUrl) {
         runOnUiThread(() -> {
             String filename = URLUtilCompat.getFilenameFromContentDisposition(contentDisposition);
             if (filename == null || filename.isEmpty()) {
                 filename = URLUtilCompat.guessFileName(currentUrl, contentDisposition, mimetype);
             }
-            filename = formatMarkdownFilename(filename, mimetype);
+            filename = resolveUniqueDownloadFilename(formatMarkdownFilename(filename, mimetype));
             final String defaultFilename = filename;
             final String finalMimetype = defaultFilename.endsWith(".md") ? "text/markdown" : mimetype;
 
@@ -2576,6 +2747,7 @@ public class MainActivity extends Activity {
             mimetype = "text/markdown";
         }
 
+        filename = resolveUniqueDownloadFilename(filename);
         final String finalFilename = filename;
         final String finalMimetype = mimetype;
         try {
@@ -2631,7 +2803,7 @@ public class MainActivity extends Activity {
             if (filename == null || filename.isEmpty()) {
                 filename = URLUtilCompat.guessFileName(url, contentDisposition, mimetype);
             }
-            filename = formatMarkdownFilename(filename, mimetype);
+            filename = resolveUniqueDownloadFilename(formatMarkdownFilename(filename, mimetype));
             final String defaultFilename = filename;
             final String finalMimetype = defaultFilename.endsWith(".md") ? "text/markdown" : mimetype;
 
@@ -2676,6 +2848,7 @@ public class MainActivity extends Activity {
     }
 
     private void executeStandardDownload(String url, String userAgent, String mimetype, String filename) {
+        filename = resolveUniqueDownloadFilename(filename);
         Uri source = Uri.parse(url);
         DownloadManager.Request request = new DownloadManager.Request(source);
         request.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url));
@@ -3563,8 +3736,96 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivityForResult(Intent.createChooser(i, "File Chooser"), FILE_CHOOSER_REQUEST_CODE);
+    }
+
+    private void processMultiplePickedFiles(
+            final Uri[] files,
+            final int index,
+            final java.util.List<Uri> collected,
+            final DocConverter.ProgressDialogController progress) {
+        if (index >= files.length) {
+            runOnUiThread(() -> {
+                if (progress != null) progress.dismiss();
+                if (mUploadMessage != null) {
+                    mUploadMessage.onReceiveValue(collected.isEmpty() ? null : collected.toArray(new Uri[0]));
+                    mUploadMessage = null;
+                }
+            });
+            return;
+        }
+        final Uri fileUri = files[index];
+        if (fileUri == null) {
+            processMultiplePickedFiles(files, index + 1, collected, progress);
+            return;
+        }
+        String ext = DocConverter.getFileExtension(this, fileUri, null);
+        if ("pdf".equalsIgnoreCase(ext)) {
+            if (progress != null) progress.setMessage("Checking PDF (" + (index + 1) + "/" + files.length + ")...");
+            DocConverter.getInstance(this).processNativePdf(fileUri, new DocConverter.DocumentProcessingCallback() {
+                @Override
+                public void onStatusUpdate(String status) {
+                    if (progress != null) progress.setMessage(status);
+                }
+
+                @Override
+                public void onTextReady(String text) {}
+
+                @Override
+                public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                    if (pdfUris != null && !pdfUris.isEmpty()) {
+                        collected.addAll(pdfUris);
+                    } else {
+                        collected.add(fileUri);
+                    }
+                    processMultiplePickedFiles(files, index + 1, collected, progress);
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    collected.add(fileUri);
+                    processMultiplePickedFiles(files, index + 1, collected, progress);
+                }
+            });
+            return;
+        }
+        if (DocConverter.isSupportedDoc(this, fileUri, null)) {
+            String filename = DocConverter.getFileName(this, fileUri);
+            if (progress != null) progress.setMessage("Converting " + filename + " (" + (index + 1) + "/" + files.length + ")...");
+            DocConverter.getInstance(this).processDocument(fileUri, null, new DocConverter.DocumentProcessingCallback() {
+                @Override
+                public void onStatusUpdate(String status) {
+                    if (progress != null) progress.setMessage(status);
+                }
+
+                @Override
+                public void onTextReady(String text) {
+                    collected.add(fileUri);
+                    processMultiplePickedFiles(files, index + 1, collected, progress);
+                }
+
+                @Override
+                public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                    if (pdfUris != null && !pdfUris.isEmpty()) {
+                        collected.addAll(pdfUris);
+                    } else {
+                        collected.add(fileUri);
+                    }
+                    processMultiplePickedFiles(files, index + 1, collected, progress);
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    collected.add(fileUri);
+                    processMultiplePickedFiles(files, index + 1, collected, progress);
+                }
+            });
+            return;
+        }
+        collected.add(fileUri);
+        processMultiplePickedFiles(files, index + 1, collected, progress);
     }
 
     @Override
@@ -3598,6 +3859,12 @@ public class MainActivity extends Activity {
                 SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
                 boolean useNewUpload = prefs.getBoolean("use_new_upload", true);
                 if (useNewUpload) {
+                    if (result.length > 1) {
+                        DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this,
+                                "Processing " + result.length + " files...", null);
+                        processMultiplePickedFiles(result, 0, new java.util.ArrayList<>(), progress);
+                        return;
+                    }
                     Uri fileUri = result[0];
                     String ext = DocConverter.getFileExtension(this, fileUri, null);
                     if ("pdf".equalsIgnoreCase(ext)) {

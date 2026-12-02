@@ -721,6 +721,10 @@
             </button>
             <h1 onclick="toggleDebug()" style="cursor: pointer;">Saved Chats</h1>
         </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="action-btn" style="padding:6px 10px; font-size:12px;" onclick="exportAll('json')">Export JSON</button>
+            <button type="button" class="action-btn" style="padding:6px 10px; font-size:12px;" onclick="exportAll('md')">Export MD</button>
+        </div>
     </header>
 
     <div class="container">
@@ -1472,6 +1476,16 @@
             // Sort chats by date descending (newest at the top)
             uniqueChats.sort((a, b) => getTimestamp(b) - getTimestamp(a));
             return uniqueChats;
+        }
+
+        function exportAll(format) {
+            const bridge = (typeof AndroidChatsViewer !== 'undefined') ? AndroidChatsViewer : (typeof Android !== 'undefined' ? Android : null);
+            if (bridge && bridge.exportAllChats) {
+                bridge.exportAllChats(format);
+                showToast('Exporting chats as ' + format.toUpperCase() + '...');
+            } else {
+                showToast('Export not available');
+            }
         }
 
         function refreshChats() {
