@@ -15,9 +15,9 @@ Repo: https://github.com/diekaiju/duckAssist.git
 Binaries: https://github.com/diekaiju/duckAssist/releases/download/%v/app-release.apk
 
 Builds:
-  - versionName: 0.4.6
-    versionCode: 251
-    commit: 21f10ced86b9f18c09185106cec6449e7a580a68
+  - versionName: 0.4.7
+    versionCode: 252
+    commit: a467406941834ae0d30c5633512c92fccf56f145
     subdir: app
     gradle:
       - yes

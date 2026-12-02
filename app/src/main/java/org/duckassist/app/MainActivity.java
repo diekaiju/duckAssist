@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     private java.util.List<Uri> pendingSharedFileUris = null;
     private static boolean isSafeMode = false;
     private boolean isImageZoomActive = false;
+    private boolean isPinchTextZoomEnabled = true;
     private boolean hasInjectedProgressJs = false;
 
     private void safeEvaluateJavascript(WebView view, String script) {
@@ -994,9 +995,10 @@ public class MainActivity extends Activity {
                 lastFetchedChatsJson = "{}";
             }
         });
+        isPinchTextZoomEnabled = prefs.getBoolean("pinch_text_zoom", true);
         int savedZoom = prefs.getInt("text_zoom", 100);
         currentZoomLevel = (float) savedZoom;
-        webSettings.setTextZoom(savedZoom);
+        webSettings.setTextZoom(isPinchTextZoomEnabled ? savedZoom : 100);
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -1084,7 +1086,7 @@ public class MainActivity extends Activity {
             @SuppressLint("ClickableViewAccessibility")
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                if (isImageZoomActive) {
+                if (!isPinchTextZoomEnabled || isImageZoomActive) {
                     return false;
                 }
                 scaleGestureDetector.onTouchEvent(event);
@@ -1250,6 +1252,7 @@ public class MainActivity extends Activity {
                         obj.put("auto_focus_keyboard", prefs.getBoolean("auto_focus_keyboard", false));
                         obj.put("rtl_resolver", prefs.getBoolean("rtl_resolver", false));
                         obj.put("use_new_upload", prefs.getBoolean("use_new_upload", true));
+                        obj.put("pinch_text_zoom", prefs.getBoolean("pinch_text_zoom", true));
                         obj.put("prompt_on_launch", prefs.getBoolean("prompt_on_launch", false));
                         obj.put("ask_duck_suffix", prefs.getString("ask_duck_suffix", ""));
                         obj.put("shared_doc_suffix", prefs.getString("shared_doc_suffix", ""));
@@ -1259,41 +1262,60 @@ public class MainActivity extends Activity {
                     return obj.toString();
                 }
 
-                @JavascriptInterface
-                public void saveSettings(String jsonStr) {
-                    try {
-                        org.json.JSONObject obj = new org.json.JSONObject(jsonStr);
-                        boolean autoFocus = obj.optBoolean("auto_focus_keyboard", false);
-                        boolean promptLaunch = obj.optBoolean("prompt_on_launch", false);
-                        if (autoFocus) {
-                            promptLaunch = false;
-                        } else if (promptLaunch) {
-                            autoFocus = false;
-                        }
-                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                        boolean oldRtl = prefs.getBoolean("rtl_resolver", false);
-                        boolean newRtl = obj.optBoolean("rtl_resolver", false);
-                        prefs.edit()
-                             .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
-                             .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
-                             .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
-                             .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
-                             .putBoolean("auto_focus_keyboard", autoFocus)
-                             .putBoolean("rtl_resolver", newRtl)
-                             .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
-                             .putBoolean("prompt_on_launch", promptLaunch)
-                             .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
-                             .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
-                             .apply();
-                        if (newRtl != oldRtl && chatWebView != null) {
-                            runOnUiThread(() -> {
+                private void applySettingsFromJson(String jsonStr) throws org.json.JSONException {
+                    org.json.JSONObject obj = new org.json.JSONObject(jsonStr);
+                    boolean autoFocus = obj.optBoolean("auto_focus_keyboard", false);
+                    boolean promptLaunch = obj.optBoolean("prompt_on_launch", false);
+                    if (autoFocus) {
+                        promptLaunch = false;
+                    } else if (promptLaunch) {
+                        autoFocus = false;
+                    }
+                    SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                    boolean oldRtl = prefs.getBoolean("rtl_resolver", false);
+                    boolean newRtl = obj.optBoolean("rtl_resolver", false);
+                    boolean oldPinchTextZoom = prefs.getBoolean("pinch_text_zoom", true);
+                    boolean newPinchTextZoom = obj.optBoolean("pinch_text_zoom", true);
+                    isPinchTextZoomEnabled = newPinchTextZoom;
+                    prefs.edit()
+                         .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
+                         .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
+                         .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
+                         .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
+                         .putBoolean("auto_focus_keyboard", autoFocus)
+                         .putBoolean("rtl_resolver", newRtl)
+                         .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
+                         .putBoolean("pinch_text_zoom", newPinchTextZoom)
+                         .putBoolean("prompt_on_launch", promptLaunch)
+                         .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
+                         .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
+                         .apply();
+                    if (chatWebView != null && (newRtl != oldRtl || newPinchTextZoom != oldPinchTextZoom)) {
+                        runOnUiThread(() -> {
+                            if (newRtl != oldRtl) {
                                 if (newRtl) {
                                     safeEvaluateJavascript(chatWebView, RTL_RESOLVER_JS);
                                 } else {
                                     safeEvaluateJavascript(chatWebView, RTL_CLEANUP_JS);
                                 }
-                            });
-                        }
+                            }
+                            if (newPinchTextZoom != oldPinchTextZoom) {
+                                if (newPinchTextZoom) {
+                                    int savedZoom = prefs.getInt("text_zoom", 100);
+                                    currentZoomLevel = (float) savedZoom;
+                                    chatWebView.getSettings().setTextZoom(savedZoom);
+                                } else {
+                                    chatWebView.getSettings().setTextZoom(100);
+                                }
+                            }
+                        });
+                    }
+                }
+
+                @JavascriptInterface
+                public void saveSettings(String jsonStr) {
+                    try {
+                        applySettingsFromJson(jsonStr);
                         runOnUiThread(() -> {
                             if (settingsDialog != null) {
                                 settingsDialog.dismiss();
@@ -1308,38 +1330,7 @@ public class MainActivity extends Activity {
                 @JavascriptInterface
                 public void saveSettingsAuto(String jsonStr) {
                     try {
-                        org.json.JSONObject obj = new org.json.JSONObject(jsonStr);
-                        boolean autoFocus = obj.optBoolean("auto_focus_keyboard", false);
-                        boolean promptLaunch = obj.optBoolean("prompt_on_launch", false);
-                        if (autoFocus) {
-                            promptLaunch = false;
-                        } else if (promptLaunch) {
-                            autoFocus = false;
-                        }
-                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                        boolean oldRtl = prefs.getBoolean("rtl_resolver", false);
-                        boolean newRtl = obj.optBoolean("rtl_resolver", false);
-                        prefs.edit()
-                             .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
-                             .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
-                             .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
-                             .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
-                             .putBoolean("auto_focus_keyboard", autoFocus)
-                             .putBoolean("rtl_resolver", newRtl)
-                             .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
-                             .putBoolean("prompt_on_launch", promptLaunch)
-                             .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
-                             .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
-                             .apply();
-                        if (newRtl != oldRtl && chatWebView != null) {
-                            runOnUiThread(() -> {
-                                if (newRtl) {
-                                    safeEvaluateJavascript(chatWebView, RTL_RESOLVER_JS);
-                                } else {
-                                    safeEvaluateJavascript(chatWebView, RTL_CLEANUP_JS);
-                                }
-                            });
-                        }
+                        applySettingsFromJson(jsonStr);
                     } catch (Exception e) {
                         Log.e(TAG, "Error auto-saving settings", e);
                     }
