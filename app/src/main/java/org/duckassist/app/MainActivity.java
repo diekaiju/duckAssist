@@ -174,19 +174,25 @@ public class MainActivity extends Activity {
     private String pendingBlobCurrentUrl;
 
     private static final int DOWNLOAD_PERMISSION_REQUEST_CODE = 456;
-    private final String BLOB_JS = "(function() {" +
+    private final String DOWNLOAD_BLOB_HOOK_JS = "(function() {" +
             "    if (!window.blobHandlerInjected) {" +
             "        window.blobHandlerInjected = true;" +
             "        window.blobMap = window.blobMap || new Map();" +
             "        const oC = URL.createObjectURL;" +
+            "        const oR = URL.revokeObjectURL;" +
             "        URL.createObjectURL = function(b) {" +
             "            const u = oC.call(URL, b);" +
             "            if (b instanceof Blob) window.blobMap.set(u, b);" +
-            "            console.log('Blob created: ' + u);" +
             "            return u;" +
             "        };" +
-            "        console.log('Blob Handler Patch Active');" +
+            "        URL.revokeObjectURL = function(u) {" +
+            "            setTimeout(function() { if (window.blobMap) window.blobMap.delete(u); }, 5000);" +
+            "            return oR.call(URL, u);" +
+            "        };" +
             "    }" +
+            "})();";
+
+    private final String BLOB_JS = "(function() {" +
             "    if (!window.idbImageFallbackInjected && typeof IDBDatabase !== 'undefined') {" +
             "        window.idbImageFallbackInjected = true;" +
             "        const origTx = IDBDatabase.prototype.transaction;" +
@@ -820,6 +826,7 @@ public class MainActivity extends Activity {
             "        return resolve(obj.toISOString());" +
             "      }" +
             "      if (typeof Blob !== 'undefined' && (obj instanceof Blob || obj instanceof File)) {" +
+            "        if (!window.__duckCaptureBlobs) return resolve(null);" +
             "        try {" +
             "          let reader = new FileReader();" +
             "          reader.onloadend = function() { resolve(reader.result); };" +
@@ -830,6 +837,7 @@ public class MainActivity extends Activity {
             "      }" +
             "      if (typeof ArrayBuffer !== 'undefined' && (obj instanceof ArrayBuffer || ArrayBuffer.isView(obj))) {"
             +
+            "        if (!window.__duckCaptureBlobs) return resolve(null);" +
             "        try {" +
             "          let bytes = new Uint8Array(obj.buffer || obj);" +
             "          let blob = new Blob([bytes]);" +
@@ -903,7 +911,11 @@ public class MainActivity extends Activity {
             "                  getAllReq.onsuccess = async () => {" +
             "                    if (hasTimedOut) return;" +
             "                    try {" +
-            "                      dbData[storeName] = await convertBlobs(getAllReq.result);" +
+            "                      if (window.__duckCaptureBlobs) {" +
+            "                        dbData[storeName] = await convertBlobs(getAllReq.result);" +
+            "                      } else {" +
+            "                        dbData[storeName] = getAllReq.result;" +
+            "                      }" +
             "                    } catch(err) {" +
             "                      dbData[storeName] = getAllReq.result;" +
             "                    }" +
@@ -938,7 +950,7 @@ public class MainActivity extends Activity {
             "        });" +
             "        if (res && Object.keys(res).length > 0) result[dbName] = res;" +
             "      }" +
-            "      if (window.__duckImgStore && window.__duckImgStore.size > 0) {" +
+            "      if (window.__duckCaptureBlobs && window.__duckImgStore && window.__duckImgStore.size > 0) {" +
             "        result['savedAIChatData'] = result['savedAIChatData'] || {};" +
             "        result['savedAIChatData']['chat-images'] = result['savedAIChatData']['chat-images'] || [];" +
             "        for (let [k, item] of window.__duckImgStore.entries()) {" +
@@ -956,7 +968,7 @@ public class MainActivity extends Activity {
             "        }" +
             "      } catch(e){}" +
             "      let blobData = {};" +
-            "      if (window.blobMap && window.blobMap instanceof Map) {" +
+            "      if (window.__duckCaptureBlobs && window.blobMap && window.blobMap instanceof Map) {" +
             "        for (let [bUrl, bObj] of window.blobMap.entries()) {" +
             "          try {" +
             "            blobData[bUrl] = await convertBlobs(bObj);" +
@@ -964,7 +976,8 @@ public class MainActivity extends Activity {
             "        }" +
             "      }" +
             "      let domImages = [];" +
-            "      try {" +
+            "      if (window.__duckCaptureBlobs) {" +
+            "        try {" +
             "        let imgs = document.querySelectorAll('img');" +
             "        for (let i = 0; i < imgs.length; i++) {" +
             "          let img = imgs[i];" +
@@ -985,7 +998,8 @@ public class MainActivity extends Activity {
             "            } catch(e) {}" +
             "          }" +
             "        }" +
-            "      } catch(e) {}" +
+            "        } catch(e) {}" +
+            "      }" +
             "      if (typeof Android !== 'undefined' && Android.onChatsFetched) {" +
             "        Android.onChatsFetched(JSON.stringify({" +
             "          indexedDB: result," +
@@ -1338,7 +1352,8 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface
     public String readClipboardText() {
-        final java.util.concurrent.atomic.AtomicReference<String> result = new java.util.concurrent.atomic.AtomicReference<>("");
+        final java.util.concurrent.atomic.AtomicReference<String> result = new java.util.concurrent.atomic.AtomicReference<>(
+                "");
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         runOnUiThread(() -> {
             try {
@@ -1425,6 +1440,7 @@ public class MainActivity extends Activity {
                         obj.put("proxy_port", prefs.getInt("proxy_port", 1080));
                         obj.put("proxy_username", prefs.getString("proxy_username", ""));
                         obj.put("proxy_password", prefs.getString("proxy_password", ""));
+                        obj.put("experimental_blob_capture", prefs.getBoolean("experimental_blob_capture", false));
                     } catch (Exception e) {
                         Log.e(TAG, "Error generating settings JSON", e);
                     }
@@ -1446,6 +1462,8 @@ public class MainActivity extends Activity {
                     boolean oldPinchTextZoom = prefs.getBoolean("pinch_text_zoom", true);
                     boolean newPinchTextZoom = obj.optBoolean("pinch_text_zoom", true);
                     isPinchTextZoomEnabled = newPinchTextZoom;
+                    boolean oldExpBlob = prefs.getBoolean("experimental_blob_capture", false);
+                    boolean newExpBlob = obj.optBoolean("experimental_blob_capture", false);
 
                     boolean oldProxyEnabled = prefs.getBoolean("proxy_enabled", false);
                     String oldProxyType = prefs.getString("proxy_type", "socks5");
@@ -1490,7 +1508,11 @@ public class MainActivity extends Activity {
                             .putInt("proxy_port", newProxyPort)
                             .putString("proxy_username", newProxyUser)
                             .putString("proxy_password", newProxyPass)
+                            .putBoolean("experimental_blob_capture", newExpBlob)
                             .apply();
+                    if (newExpBlob && !oldExpBlob && chatWebView != null) {
+                        runOnUiThread(() -> safeEvaluateJavascript(chatWebView, BLOB_JS));
+                    }
                     if (proxyChanged) {
                         runOnUiThread(MainActivity.this::applyProxySettings);
                     }
@@ -1747,13 +1769,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void evaluateDumpChatsJs() {
+        if (chatWebView == null)
+            return;
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        boolean captureBlobs = prefs.getBoolean("experimental_blob_capture", false);
+        chatWebView.evaluateJavascript("window.__duckCaptureBlobs = " + captureBlobs + ";" + DUMP_CHATS_JS, null);
+    }
+
     private void fetchChatsAndShowViewer() {
         runOnUiThread(() -> {
             isRequestingViewer = true;
             String currentUrl = chatWebView.getUrl();
             if (currentUrl != null
                     && (currentUrl.startsWith("https://duck.ai") || currentUrl.startsWith("https://duckduckgo.com"))) {
-                chatWebView.evaluateJavascript(DUMP_CHATS_JS, null);
+                evaluateDumpChatsJs();
             } else {
                 showChatsViewerDialog();
             }
@@ -2869,7 +2899,7 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (chatWebView != null && chatWebView.getUrl() != null
                     && chatWebView.getUrl().startsWith("https://duck")) {
-                chatWebView.evaluateJavascript(DUMP_CHATS_JS, null);
+                evaluateDumpChatsJs();
             }
         });
     }
@@ -3333,11 +3363,14 @@ public class MainActivity extends Activity {
             if (isSafeMode)
                 return;
             isPageLoadingComplete = true;
-            safeEvaluateJavascript(view, BLOB_JS);
+            safeEvaluateJavascript(view, DOWNLOAD_BLOB_HOOK_JS);
+            SharedPreferences prefs = view.getContext().getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+            if (prefs.getBoolean("experimental_blob_capture", false)) {
+                safeEvaluateJavascript(view, BLOB_JS);
+            }
             safeEvaluateJavascript(view, CLIPBOARD_JS);
             safeEvaluateJavascript(view, AUTOCORRECT_JS);
             safeEvaluateJavascript(view, IMAGE_ZOOM_MONITOR_JS);
-            SharedPreferences prefs = view.getContext().getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
             if (prefs.getBoolean("rtl_resolver", false)) {
                 safeEvaluateJavascript(view, RTL_RESOLVER_JS);
             }
@@ -3398,11 +3431,14 @@ public class MainActivity extends Activity {
                 return;
             if (newProgress > 5 && !hasInjectedProgressJs) {
                 hasInjectedProgressJs = true;
-                safeEvaluateJavascript(view, BLOB_JS);
+                safeEvaluateJavascript(view, DOWNLOAD_BLOB_HOOK_JS);
+                SharedPreferences prefs = view.getContext().getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                if (prefs.getBoolean("experimental_blob_capture", false)) {
+                    safeEvaluateJavascript(view, BLOB_JS);
+                }
                 safeEvaluateJavascript(view, CLIPBOARD_JS);
                 safeEvaluateJavascript(view, SETTINGS_INJECT_JS);
                 safeEvaluateJavascript(view, SWIPE_SCROLL_JS);
-                SharedPreferences prefs = view.getContext().getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
                 if (prefs.getBoolean("rtl_resolver", false)) {
                     safeEvaluateJavascript(view, RTL_RESOLVER_JS);
                 }
@@ -3437,7 +3473,8 @@ public class MainActivity extends Activity {
                     return;
                 }
 
-                if (needsCamera && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                if (needsCamera
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                     if (pendingWebPermissionRequest != null) {
                         pendingWebPermissionRequest.deny();
                     }

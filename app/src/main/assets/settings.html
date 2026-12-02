@@ -271,6 +271,21 @@
             pointer-events: none;
         }
 
+        .badge-experimental {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--accent-color);
+            background-color: rgba(222, 88, 51, 0.14);
+            border: 1px solid rgba(222, 88, 51, 0.35);
+            border-radius: 999px;
+            padding: 1px 7px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
         /* Action button styles */
         .action-btn {
             background-color: var(--accent-color);
@@ -494,6 +509,17 @@
                 <button type="button" class="action-btn" onclick="openChatsViewer()">View</button>
             </div>
 
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Media &amp; Blob Capture <span class="badge-experimental">Experimental</span></div>
+                    <div class="setting-desc">Hook browser blobs and image stores for Saved Chats. When off, only normal text extraction is used.</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="experimental_blob_capture">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
             <div class="section-title">Custom Scripts</div>
 
             <div class="setting-row">
@@ -565,7 +591,8 @@
                 proxy_host: document.getElementById('proxy_host') ? document.getElementById('proxy_host').value.trim() : '',
                 proxy_port: document.getElementById('proxy_port') ? (parseInt(document.getElementById('proxy_port').value, 10) || 1080) : 1080,
                 proxy_username: document.getElementById('proxy_username') ? document.getElementById('proxy_username').value : '',
-                proxy_password: document.getElementById('proxy_password') ? document.getElementById('proxy_password').value : ''
+                proxy_password: document.getElementById('proxy_password') ? document.getElementById('proxy_password').value : '',
+                experimental_blob_capture: document.getElementById('experimental_blob_capture') ? document.getElementById('experimental_blob_capture').checked : false
             };
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.saveSettingsAuto) {
                 AndroidSettings.saveSettingsAuto(JSON.stringify(data));
@@ -615,6 +642,8 @@
                     if (proxyUserEl) proxyUserEl.value = settings.proxy_username || '';
                     const proxyPassEl = document.getElementById('proxy_password');
                     if (proxyPassEl) proxyPassEl.value = settings.proxy_password || '';
+                    const expBlobEl = document.getElementById('experimental_blob_capture');
+                    if (expBlobEl) expBlobEl.checked = settings.experimental_blob_capture || false;
                 } catch (e) {
                     console.error('Error loading settings from Android:', e);
                 }
