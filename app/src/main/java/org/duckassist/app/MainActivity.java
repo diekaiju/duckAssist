@@ -120,8 +120,7 @@ public class MainActivity extends Activity {
             LocalProxyBridge.getInstance().stop();
             ProxyController.getInstance().clearProxyOverride(
                     Runnable::run,
-                    () -> Log.d(TAG, "Proxy override cleared")
-            );
+                    () -> Log.d(TAG, "Proxy override cleared"));
             return;
         }
 
@@ -133,26 +132,26 @@ public class MainActivity extends Activity {
             ProxyController.getInstance().setProxyOverride(
                     config,
                     Runnable::run,
-                    () -> Log.d(TAG, "Proxy override active via local bridge port " + localPort)
-            );
+                    () -> Log.d(TAG, "Proxy override active via local bridge port " + localPort));
         } else {
             ProxyController.getInstance().clearProxyOverride(
                     Runnable::run,
-                    () -> Log.w(TAG, "Failed to start local proxy bridge; cleared proxy override")
-            );
+                    () -> Log.w(TAG, "Failed to start local proxy bridge; cleared proxy override"));
         }
     }
 
     private void safeEvaluateJavascript(WebView view, String script) {
-        if (isSafeMode || view == null || script == null) return;
+        if (isSafeMode || view == null || script == null)
+            return;
         try {
             view.evaluateJavascript(script, null);
         } catch (Throwable t) {
             Log.e(TAG, "Error executing custom tweak script, enabling Safe Mode fallback", t);
             isSafeMode = true;
-            
+
             runOnUiThread(() -> {
-                Toast.makeText(MainActivity.this, "Script crash caught! Activating Safe Mode fallback...", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "Script crash caught! Activating Safe Mode fallback...",
+                        Toast.LENGTH_LONG).show();
                 if (chatWebView != null) {
                     chatWebView.loadUrl("https://duck.ai/");
                 }
@@ -203,13 +202,16 @@ public class MainActivity extends Activity {
             "                    listeners[type].push(cb);" +
             "                }," +
             "                removeEventListener: function(type, cb) {" +
-            "                    if (listeners[type]) listeners[type] = listeners[type].filter(function(fn) { return fn !== cb; });" +
+            "                    if (listeners[type]) listeners[type] = listeners[type].filter(function(fn) { return fn !== cb; });"
+            +
             "                }" +
             "            };" +
             "            setTimeout(function() {" +
             "                var evt = { type: 'success', target: req, currentTarget: req };" +
-            "                if (typeof req.onsuccess === 'function') { try { req.onsuccess.call(req, evt); } catch(e){} }" +
-            "                if (listeners['success']) { listeners['success'].forEach(function(fn) { try { fn.call(req, evt); } catch(e){} }); }" +
+            "                if (typeof req.onsuccess === 'function') { try { req.onsuccess.call(req, evt); } catch(e){} }"
+            +
+            "                if (listeners['success']) { listeners['success'].forEach(function(fn) { try { fn.call(req, evt); } catch(e){} }); }"
+            +
             "            }, 0);" +
             "            return req;" +
             "        }" +
@@ -229,7 +231,8 @@ public class MainActivity extends Activity {
             "                        txListeners[type].push(cb);" +
             "                    }," +
             "                    removeEventListener: function(type, cb) {" +
-            "                        if (txListeners[type]) txListeners[type] = txListeners[type].filter(function(fn) { return fn !== cb; });" +
+            "                        if (txListeners[type]) txListeners[type] = txListeners[type].filter(function(fn) { return fn !== cb; });"
+            +
             "                    }," +
             "                    objectStore: function(name) {" +
             "                        return {" +
@@ -260,7 +263,8 @@ public class MainActivity extends Activity {
             "                            index: function(indexName) {" +
             "                                return {" +
             "                                    getAll: function(chatId) {" +
-            "                                        var arr = Array.from(storeMap.values()).filter(function(v) { return v && v.chatId === chatId; });" +
+            "                                        var arr = Array.from(storeMap.values()).filter(function(v) { return v && v.chatId === chatId; });"
+            +
             "                                        return createFakeReq(arr);" +
             "                                    }" +
             "                                };" +
@@ -270,8 +274,10 @@ public class MainActivity extends Activity {
             "                };" +
             "                setTimeout(function() {" +
             "                    var evt = { type: 'complete', target: fakeTx, currentTarget: fakeTx };" +
-            "                    if (typeof fakeTx.oncomplete === 'function') { try { fakeTx.oncomplete.call(fakeTx, evt); } catch(e){} }" +
-            "                    if (txListeners['complete']) { txListeners['complete'].forEach(function(fn) { try { fn.call(fakeTx, evt); } catch(e){} }); }" +
+            "                    if (typeof fakeTx.oncomplete === 'function') { try { fakeTx.oncomplete.call(fakeTx, evt); } catch(e){} }"
+            +
+            "                    if (txListeners['complete']) { txListeners['complete'].forEach(function(fn) { try { fn.call(fakeTx, evt); } catch(e){} }); }"
+            +
             "                }, 5);" +
             "                return fakeTx;" +
             "            }" +
@@ -312,11 +318,13 @@ public class MainActivity extends Activity {
             "    var loader = document.getElementById('app-loader');" +
             "    if (loader) {" +
             "      var style = window.getComputedStyle(loader);" +
-            "      if (style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0) {" +
+            "      if (style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0) {"
+            +
             "        return false;" +
             "      }" +
             "    }" +
-            "    var input = document.querySelector('textarea[name=\"user-prompt\"], textarea, [contenteditable=\"true\"]');" +
+            "    var input = document.querySelector('textarea[name=\"user-prompt\"], textarea, [contenteditable=\"true\"]');"
+            +
             "    if (!input || input.disabled || input.offsetParent === null) return false;" +
             "    var rect = input.getBoundingClientRect();" +
             "    if (rect.width === 0 || rect.height === 0) return false;" +
@@ -328,7 +336,8 @@ public class MainActivity extends Activity {
             "    window.__duckAutoFocusDone = true;" +
             "    setTimeout(function() {" +
             "      if (window.isVoiceChatActive) return;" +
-            "      var input = document.querySelector('textarea[name=\"user-prompt\"], textarea, [contenteditable=\"true\"]');" +
+            "      var input = document.querySelector('textarea[name=\"user-prompt\"], textarea, [contenteditable=\"true\"]');"
+            +
             "      if (input && !input.disabled) {" +
             "        input.focus();" +
             "        input.click();" +
@@ -399,21 +408,27 @@ public class MainActivity extends Activity {
             "        if (document.getElementById('ai-rtl-resolver-style')) return;" +
             "        var style = document.createElement('style');" +
             "        style.id = 'ai-rtl-resolver-style';" +
-            "        style.textContent = \"@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap'); \" +" +
-            "            \".rtl, [dir=\\\"rtl\\\"], .vazir, .user-message-bubble-color { font-family: 'Vazirmatn', 'Segoe UI', Tahoma, Arial, sans-serif !important; } \" +" +
+            "        style.textContent = \"@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap'); \" +"
+            +
+            "            \".rtl, [dir=\\\"rtl\\\"], .vazir, .user-message-bubble-color { font-family: 'Vazirmatn', 'Segoe UI', Tahoma, Arial, sans-serif !important; } \" +"
+            +
             "            \"[dir=\\\"rtl\\\"] { direction: rtl !important; text-align: right !important; } \" +" +
             "            \"[dir=\\\"ltr\\\"] { direction: ltr !important; text-align: left !important; } \" +" +
-            "            \"[dir=\\\"rtl\\\"] ul, [dir=\\\"rtl\\\"] ol { padding-right: 1.5em !important; padding-left: 0 !important; } \" +" +
-            "            \"[dir=\\\"rtl\\\"] blockquote { border-right: 4px solid #ccc !important; border-left: none !important; padding-right: 12px !important; padding-left: 0 !important; }\";" +
+            "            \"[dir=\\\"rtl\\\"] ul, [dir=\\\"rtl\\\"] ol { padding-right: 1.5em !important; padding-left: 0 !important; } \" +"
+            +
+            "            \"[dir=\\\"rtl\\\"] blockquote { border-right: 4px solid #ccc !important; border-left: none !important; padding-right: 12px !important; padding-left: 0 !important; }\";"
+            +
             "        (document.head || document.documentElement).appendChild(style);" +
             "    }" +
             "    var PERSIAN_WEIGHT_PERCENTAGE = 30;" +
-            "    var PERSIAN_SCRIPT_REGEX = /[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]/;" +
+            "    var PERSIAN_SCRIPT_REGEX = /[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]/;"
+            +
             "    function isEmojiLike(char) {" +
             "        try { return /[\\p{Emoji}\\p{Emoji_Presentation}]/u.test(char); } catch(e) { return false; }" +
             "    }" +
             "    function isIgnorableChar(char) {" +
-            "        return /[\\d\\s\\u200E\\u200F\\u200B#@$%^&*()\\-+=_{}[\\]\\\\|:;\"'<>,.?/~`!\\u00AB\\u00BB]/.test(char);" +
+            "        return /[\\d\\s\\u200E\\u200F\\u200B#@$%^&*()\\-+=_{}[\\]\\\\|:;\"'<>,.?/~`!\\u00AB\\u00BB]/.test(char);"
+            +
             "    }" +
             "    function isRtlScriptChar(char) {" +
             "        return PERSIAN_SCRIPT_REGEX.test(char);" +
@@ -421,7 +436,8 @@ public class MainActivity extends Activity {
             "    var graphemeSegmenter;" +
             "    function segmentGraphemes(text) {" +
             "        if (typeof Intl !== 'undefined' && Intl.Segmenter) {" +
-            "            graphemeSegmenter = graphemeSegmenter || new Intl.Segmenter('en', { granularity: 'grapheme' });" +
+            "            graphemeSegmenter = graphemeSegmenter || new Intl.Segmenter('en', { granularity: 'grapheme' });"
+            +
             "            return graphemeSegmenter.segment(text);" +
             "        }" +
             "        return Array.from(text).map(function(ch) { return { segment: ch }; });" +
@@ -454,13 +470,16 @@ public class MainActivity extends Activity {
             "    }" +
             "    var directionCache = new WeakMap();" +
             "    function getElementText(element) {" +
-            "        if (element instanceof HTMLTextAreaElement || element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {" +
+            "        if (element instanceof HTMLTextAreaElement || element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {"
+            +
             "            return element.value;" +
             "        }" +
             "        return element.textContent || '';" +
             "    }" +
-            "    var LTR_ONLY_SELECTOR = 'pre, code, .code-block, [id^=\"heading-\"][id*=\"assistant-message\"], .katex, .katex-html';" +
-            "    var APPLY_DIRECTION_SELECTOR = '[name=\"user-prompt\"], [data-testid=\"user-message\"] p, [id*=\"assistant-message\"]:not([id^=\"heading-\"]) p';" +
+            "    var LTR_ONLY_SELECTOR = 'pre, code, .code-block, [id^=\"heading-\"][id*=\"assistant-message\"], .katex, .katex-html';"
+            +
+            "    var APPLY_DIRECTION_SELECTOR = '[name=\"user-prompt\"], [data-testid=\"user-message\"] p, [id*=\"assistant-message\"]:not([id^=\"heading-\"]) p';"
+            +
             "    var TABLES_SELECTOR = 'table';" +
             "    function applyDetectedDirection(elements, getText) {" +
             "        for (var i = 0; i < elements.length; i++) {" +
@@ -506,7 +525,8 @@ public class MainActivity extends Activity {
             "    }" +
             "    window.__aiRtlFix = fixDuckaiDirection;" +
             "    document.addEventListener('input', function(e) {" +
-            "        if (e.target && (e.target.matches && e.target.matches('[name=\"user-prompt\"]') || e.target.tagName === 'TEXTAREA')) {" +
+            "        if (e.target && (e.target.matches && e.target.matches('[name=\"user-prompt\"]') || e.target.tagName === 'TEXTAREA')) {"
+            +
             "            var dir = detectParagraphDirection(e.target.value);" +
             "            setElementDirection(e.target, dir);" +
             "        }" +
@@ -517,7 +537,8 @@ public class MainActivity extends Activity {
             "    function flushMutationCallbacks() {" +
             "        pendingFrame = undefined;" +
             "        for (var i = 0; i < mutationCallbacks.length; i++) {" +
-            "            try { mutationCallbacks[i](); } catch (err) { console.error('[ai-rtl-resolver] callback error', err); }" +
+            "            try { mutationCallbacks[i](); } catch (err) { console.error('[ai-rtl-resolver] callback error', err); }"
+            +
             "        }" +
             "        if (bodyObserver) bodyObserver.takeRecords();" +
             "    }" +
@@ -564,7 +585,8 @@ public class MainActivity extends Activity {
             "    var sidebarPath = document.querySelector('path[d*=\"M9.41 10.125a.625.625 0 1 1 0 1.25H1.624\"]');" +
             "    var sidebarBtn = sidebarPath ? sidebarPath.closest('button, [role=\"button\"]') : null;" +
             "    if (!sidebarBtn) {" +
-            "        sidebarBtn = document.querySelector('button[aria-label*=\"sidebar\"], button[aria-label*=\"Sidebar\"]');" +
+            "        sidebarBtn = document.querySelector('button[aria-label*=\"sidebar\"], button[aria-label*=\"Sidebar\"]');"
+            +
             "    }" +
             "    if (sidebarBtn && sidebarBtn.offsetParent !== null) {" +
             "      console.log('Opening sidebar first...');" +
@@ -585,7 +607,8 @@ public class MainActivity extends Activity {
             "      if (text.toLowerCase().includes('voice chat')) {" +
             "        console.log('Target found by text: ' + text);" +
             "        var clickTarget = elements[i];" +
-            "        while (clickTarget && clickTarget.tagName !== 'BUTTON' && clickTarget.getAttribute('role') !== 'button' && clickTarget.tagName !== 'A') {" +
+            "        while (clickTarget && clickTarget.tagName !== 'BUTTON' && clickTarget.getAttribute('role') !== 'button' && clickTarget.tagName !== 'A') {"
+            +
             "           clickTarget = clickTarget.parentElement;" +
             "        }" +
             "        if (!clickTarget) clickTarget = elements[i];" +
@@ -617,14 +640,16 @@ public class MainActivity extends Activity {
             "    if (window.duckAssistSettingsButtonInjected) return;" +
             "    function injectButton() {" +
             "        var webSettingsPath = document.querySelector('path[d^=\"M5.647 14.153\"]');" +
-            "        var webSettingsBtn = webSettingsPath ? webSettingsPath.closest('button, [role=\"button\"]') : null;" +
+            "        var webSettingsBtn = webSettingsPath ? webSettingsPath.closest('button, [role=\"button\"]') : null;"
+            +
             "        if (webSettingsBtn && !document.querySelector('.duckassist-native-settings-btn')) {" +
             "            console.log('Found web settings button, injecting our button beside it');" +
             "            var ourBtn = webSettingsBtn.cloneNode(true);" +
             "            ourBtn.classList.add('duckassist-native-settings-btn');" +
             "            var svg = ourBtn.querySelector('svg');" +
             "            if (svg) {" +
-            "                svg.innerHTML = '<path fill=\"currentColor\" d=\"M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.3C.5 6.7.9 9.8 2.9 11.8c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.1z\"/>';" +
+            "                svg.innerHTML = '<path fill=\"currentColor\" d=\"M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.3C.5 6.7.9 9.8 2.9 11.8c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.1z\"/>';"
+            +
             "            }" +
             "            ourBtn.style.marginLeft = '8px';" +
             "            ourBtn.style.marginRight = '8px';" +
@@ -707,7 +732,8 @@ public class MainActivity extends Activity {
             "      var sidebarPath = document.querySelector('path[d*=\"M9.41 10.125a.625.625 0 1 1 0 1.25H1.624\"]');" +
             "      var sidebarBtn = sidebarPath ? sidebarPath.closest('button, [role=\"button\"]') : null;" +
             "      if (!sidebarBtn) {" +
-            "          sidebarBtn = document.querySelector('button[aria-label*=\"sidebar\"], button[aria-label*=\"Sidebar\"]');" +
+            "          sidebarBtn = document.querySelector('button[aria-label*=\"sidebar\"], button[aria-label*=\"Sidebar\"]');"
+            +
             "      }" +
             "      if (sidebarBtn && sidebarBtn.offsetParent !== null) {" +
             "        console.log('Opening sidebar...');" +
@@ -761,7 +787,8 @@ public class MainActivity extends Activity {
             "        } catch(e) { resolve(null); }" +
             "        return;" +
             "      }" +
-            "      if (typeof ArrayBuffer !== 'undefined' && (obj instanceof ArrayBuffer || ArrayBuffer.isView(obj))) {" +
+            "      if (typeof ArrayBuffer !== 'undefined' && (obj instanceof ArrayBuffer || ArrayBuffer.isView(obj))) {"
+            +
             "        try {" +
             "          let bytes = new Uint8Array(obj.buffer || obj);" +
             "          let blob = new Blob([bytes]);" +
@@ -796,7 +823,8 @@ public class MainActivity extends Activity {
             "  }" +
             "  function dump() {" +
             "    let knownDbs = ['savedAIChatData', 'duck-ai-chats', 'saved-chats', 'aiChatData'];" +
-            "    let getDbs = (window.indexedDB && window.indexedDB.databases) ? window.indexedDB.databases() : Promise.resolve([]);" +
+            "    let getDbs = (window.indexedDB && window.indexedDB.databases) ? window.indexedDB.databases() : Promise.resolve([]);"
+            +
             "    getDbs.then(async (dbs) => {" +
             "      let dbNamesSet = new Set((dbs || []).map(d => d.name).filter(Boolean));" +
             "      if (dbNamesSet.size === 0) {" +
@@ -944,7 +972,8 @@ public class MainActivity extends Activity {
     private Uri saveUriToTempFile(Uri uri, String extension) {
         try {
             InputStream is = getContentResolver().openInputStream(uri);
-            if (is == null) return null;
+            if (is == null)
+                return null;
             File tempFile = new File(getCacheDir(), "shared_file_" + System.currentTimeMillis() + extension);
             FileOutputStream fos = new FileOutputStream(tempFile);
             byte[] buffer = new byte[8192];
@@ -981,16 +1010,18 @@ public class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(savedInstanceState);
-        
+
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            Log.e(TAG, "Uncaught error/exception intercepted. Activating Safe Mode fallback to pure duck.ai webview", throwable);
+            Log.e(TAG, "Uncaught error/exception intercepted. Activating Safe Mode fallback to pure duck.ai webview",
+                    throwable);
             isSafeMode = true;
             runOnUiThread(() -> {
                 try {
                     if (chatWebView != null) {
                         chatWebView.loadUrl("https://duck.ai/");
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             });
         });
 
@@ -1112,21 +1143,22 @@ public class MainActivity extends Activity {
 
         chatWebView.addJavascriptInterface(this, "Android");
 
-        ScaleGestureDetector scaleGestureDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override
-            public boolean onScale(ScaleGestureDetector detector) {
-                float scale = detector.getScaleFactor();
-                currentZoomLevel = currentZoomLevel * scale;
-                // Clamp text zoom between 50% and 300%
-                currentZoomLevel = Math.max(50f, Math.min(currentZoomLevel, 300f));
-                int newZoom = Math.round(currentZoomLevel);
-                chatWebView.getSettings().setTextZoom(newZoom);
-                
-                SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                prefs.edit().putInt("text_zoom", newZoom).apply();
-                return true;
-            }
-        });
+        ScaleGestureDetector scaleGestureDetector = new ScaleGestureDetector(this,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScale(ScaleGestureDetector detector) {
+                        float scale = detector.getScaleFactor();
+                        currentZoomLevel = currentZoomLevel * scale;
+                        // Clamp text zoom between 50% and 300%
+                        currentZoomLevel = Math.max(50f, Math.min(currentZoomLevel, 300f));
+                        int newZoom = Math.round(currentZoomLevel);
+                        chatWebView.getSettings().setTextZoom(newZoom);
+
+                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                        prefs.edit().putInt("text_zoom", newZoom).apply();
+                        return true;
+                    }
+                });
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             scaleGestureDetector.setQuickScaleEnabled(false);
         }
@@ -1172,15 +1204,20 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void showSoftKeyboard() {
         runOnUiThread(() -> {
-            if (settingsDialog != null && settingsDialog.isShowing()) return;
-            if (supportDialog != null && supportDialog.isShowing()) return;
-            if (promptDialog != null && promptDialog.isShowing()) return;
-            if (chatsViewerDialog != null && chatsViewerDialog.isShowing()) return;
-            if (scriptsManagerDialog != null && scriptsManagerDialog.isShowing()) return;
+            if (settingsDialog != null && settingsDialog.isShowing())
+                return;
+            if (supportDialog != null && supportDialog.isShowing())
+                return;
+            if (promptDialog != null && promptDialog.isShowing())
+                return;
+            if (chatsViewerDialog != null && chatsViewerDialog.isShowing())
+                return;
+            if (scriptsManagerDialog != null && scriptsManagerDialog.isShowing())
+                return;
             if (chatWebView != null) {
                 chatWebView.requestFocus();
-                android.view.inputmethod.InputMethodManager imm = 
-                    (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(
+                        Context.INPUT_METHOD_SERVICE);
                 if (imm != null) {
                     imm.showSoftInput(chatWebView, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
                 }
@@ -1279,7 +1316,7 @@ public class MainActivity extends Activity {
             }
             settingsDialog = new android.app.Dialog(MainActivity.this);
             settingsDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            
+
             WebView webView = new WebView(MainActivity.this);
             webView.setBackgroundColor(Color.TRANSPARENT);
             WebSettings ws = webView.getSettings();
@@ -1287,7 +1324,7 @@ public class MainActivity extends Activity {
             ws.setDomStorageEnabled(true);
             ws.setAllowFileAccess(false);
             ws.setAllowContentAccess(false);
-            
+
             webView.addJavascriptInterface(new Object() {
                 @JavascriptInterface
                 public String getSettingsJson() {
@@ -1359,25 +1396,25 @@ public class MainActivity extends Activity {
                             || !newProxyPass.equals(oldProxyPass);
 
                     prefs.edit()
-                         .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
-                         .putBoolean("show_on_lock_screen", obj.optBoolean("show_on_lock_screen", false))
-                         .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
-                         .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
-                         .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
-                         .putBoolean("auto_focus_keyboard", autoFocus)
-                         .putBoolean("rtl_resolver", newRtl)
-                         .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
-                         .putBoolean("pinch_text_zoom", newPinchTextZoom)
-                         .putBoolean("prompt_on_launch", promptLaunch)
-                         .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
-                         .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
-                         .putBoolean("proxy_enabled", newProxyEnabled)
-                         .putString("proxy_type", newProxyType)
-                         .putString("proxy_host", newProxyHost)
-                         .putInt("proxy_port", newProxyPort)
-                         .putString("proxy_username", newProxyUser)
-                         .putString("proxy_password", newProxyPass)
-                         .apply();
+                            .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
+                            .putBoolean("show_on_lock_screen", obj.optBoolean("show_on_lock_screen", false))
+                            .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
+                            .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
+                            .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
+                            .putBoolean("auto_focus_keyboard", autoFocus)
+                            .putBoolean("rtl_resolver", newRtl)
+                            .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
+                            .putBoolean("pinch_text_zoom", newPinchTextZoom)
+                            .putBoolean("prompt_on_launch", promptLaunch)
+                            .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
+                            .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
+                            .putBoolean("proxy_enabled", newProxyEnabled)
+                            .putString("proxy_type", newProxyType)
+                            .putString("proxy_host", newProxyHost)
+                            .putInt("proxy_port", newProxyPort)
+                            .putString("proxy_username", newProxyUser)
+                            .putString("proxy_password", newProxyPass)
+                            .apply();
                     if (proxyChanged) {
                         runOnUiThread(MainActivity.this::applyProxySettings);
                     }
@@ -1468,10 +1505,10 @@ public class MainActivity extends Activity {
             }, "AndroidSettings");
 
             webView.loadUrl("file:///android_asset/settings.html");
-            
+
             settingsDialog.setContentView(webView);
             settingsDialog.show();
-            
+
             Window window = settingsDialog.getWindow();
             if (window != null) {
                 window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
@@ -1515,7 +1552,7 @@ public class MainActivity extends Activity {
                 if (oldJson != null && !oldJson.isEmpty() && !oldJson.equals("{}")) {
                     try {
                         org.json.JSONObject oldObj = new org.json.JSONObject(oldJson);
-                        
+
                         // Merge blobMap
                         org.json.JSONObject oldBlobMap = oldObj.optJSONObject("blobMap");
                         org.json.JSONObject newBlobMap = newObj.optJSONObject("blobMap");
@@ -1553,7 +1590,8 @@ public class MainActivity extends Activity {
                                         String src = item.optString("src");
                                         if (src == null || !existingSrcs.contains(src)) {
                                             newDomImgs.put(item);
-                                            if (src != null) existingSrcs.add(src);
+                                            if (src != null)
+                                                existingSrcs.add(src);
                                         }
                                     }
                                 }
@@ -1589,14 +1627,18 @@ public class MainActivity extends Activity {
                                                         for (int i = 0; i < oldItems.length(); i++) {
                                                             org.json.JSONObject it = oldItems.optJSONObject(i);
                                                             if (it != null) {
-                                                                String key = it.optString("chatId", it.optString("uuid", it.optString("id", it.optString("key", String.valueOf(i)))));
+                                                                String key = it.optString("chatId",
+                                                                        it.optString("uuid", it.optString("id", it
+                                                                                .optString("key", String.valueOf(i)))));
                                                                 itemMap.put(key, it);
                                                             }
                                                         }
                                                         for (int i = 0; i < newItems.length(); i++) {
                                                             org.json.JSONObject it = newItems.optJSONObject(i);
                                                             if (it != null) {
-                                                                String key = it.optString("chatId", it.optString("uuid", it.optString("id", it.optString("key", String.valueOf(i)))));
+                                                                String key = it.optString("chatId",
+                                                                        it.optString("uuid", it.optString("id", it
+                                                                                .optString("key", String.valueOf(i)))));
                                                                 itemMap.put(key, it);
                                                             }
                                                         }
@@ -1613,7 +1655,8 @@ public class MainActivity extends Activity {
                                 }
                             }
                         }
-                    } catch (Throwable ignore) {}
+                    } catch (Throwable ignore) {
+                    }
                 }
                 finalJsonStr = newObj.toString();
             } catch (Throwable e) {
@@ -1632,7 +1675,8 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             isRequestingViewer = true;
             String currentUrl = chatWebView.getUrl();
-            if (currentUrl != null && (currentUrl.startsWith("https://duck.ai") || currentUrl.startsWith("https://duckduckgo.com"))) {
+            if (currentUrl != null
+                    && (currentUrl.startsWith("https://duck.ai") || currentUrl.startsWith("https://duckduckgo.com"))) {
                 chatWebView.evaluateJavascript(DUMP_CHATS_JS, null);
             } else {
                 showChatsViewerDialog();
@@ -1647,20 +1691,20 @@ public class MainActivity extends Activity {
             }
             chatsViewerDialog = new android.app.Dialog(MainActivity.this);
             chatsViewerDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            
+
             WebView webView = new WebView(MainActivity.this);
             WebSettings ws = webView.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(true);
             ws.setAllowFileAccess(false);
             ws.setAllowContentAccess(false);
-            
+
             webView.addJavascriptInterface(new Object() {
                 @JavascriptInterface
                 public String getChatsJson() {
                     return lastFetchedChatsJson;
                 }
-                
+
                 @JavascriptInterface
                 public void dismissViewer() {
                     runOnUiThread(() -> {
@@ -1677,21 +1721,23 @@ public class MainActivity extends Activity {
                         ClipData clip = ClipData.newPlainText("Copied JSON", text);
                         if (clipboard != null) {
                             clipboard.setPrimaryClip(clip);
-                            Toast.makeText(MainActivity.this, "Copied debug info to clipboard!", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(MainActivity.this, "Copied debug info to clipboard!", Toast.LENGTH_SHORT)
+                                    .show();
                         }
                     });
                 }
 
                 @JavascriptInterface
-                public void processBlob(String base64Data, String mimetype, String contentDisposition, String currentUrl) {
+                public void processBlob(String base64Data, String mimetype, String contentDisposition,
+                        String currentUrl) {
                     MainActivity.this.processBlob(base64Data, mimetype, contentDisposition, currentUrl);
                 }
             }, "AndroidChatsViewer");
-            
+
             webView.loadUrl("file:///android_asset/chats_viewer.html");
             chatsViewerDialog.setContentView(webView);
             chatsViewerDialog.show();
-            
+
             Window window = chatsViewerDialog.getWindow();
             if (window != null) {
                 window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
@@ -1769,7 +1815,8 @@ public class MainActivity extends Activity {
             "            filter: brightness(1.2) !important;\n" +
             "        }\n" +
             "\n" +
-            "        .duck-fab-4 { bottom: 160px !important; padding: 0 !important; justify-content: right !important; }\n" +
+            "        .duck-fab-4 { bottom: 160px !important; padding: 0 !important; justify-content: right !important; }\n"
+            +
             "        .duck-fab-1 { bottom: 120px !important; }\n" +
             "        .duck-fab-2 { bottom: 80px !important; }\n" +
             "        .duck-fab-3 { bottom: 40px !important; }\n" +
@@ -2060,7 +2107,8 @@ public class MainActivity extends Activity {
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                    if (url == null) return false;
+                    if (url == null)
+                        return false;
                     try {
                         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                         startActivity(intent);
@@ -2084,7 +2132,8 @@ public class MainActivity extends Activity {
 
                 @JavascriptInterface
                 public void openUrl(String url) {
-                    if (url == null || url.isEmpty()) return;
+                    if (url == null || url.isEmpty())
+                        return;
                     runOnUiThread(() -> {
                         try {
                             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
@@ -2137,7 +2186,8 @@ public class MainActivity extends Activity {
                 int stars = -1;
 
                 // 1. Fetch releases for download count
-                java.net.URL releasesUrl = new java.net.URL("https://api.github.com/repos/diekaiju/duckAssist/releases");
+                java.net.URL releasesUrl = new java.net.URL(
+                        "https://api.github.com/repos/diekaiju/duckAssist/releases");
                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) releasesUrl.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("User-Agent", "duckAssist-Android");
@@ -2145,7 +2195,8 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(6000);
 
                 if (conn.getResponseCode() == 200) {
-                    java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                    java.io.BufferedReader in = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(conn.getInputStream()));
                     StringBuilder sb = new StringBuilder();
                     String line;
                     while ((line = in.readLine()) != null) {
@@ -2174,7 +2225,8 @@ public class MainActivity extends Activity {
                 repoConn.setReadTimeout(6000);
 
                 if (repoConn.getResponseCode() == 200) {
-                    java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(repoConn.getInputStream()));
+                    java.io.BufferedReader in = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(repoConn.getInputStream()));
                     StringBuilder sb = new StringBuilder();
                     String line;
                     while ((line = in.readLine()) != null) {
@@ -2202,7 +2254,10 @@ public class MainActivity extends Activity {
                 if (supportWebView != null) {
                     runOnUiThread(() -> {
                         try {
-                            supportWebView.evaluateJavascript("if (typeof window.updateLiveStats === 'function') { window.updateLiveStats(" + finalDownloads + ", " + finalStars + "); }", null);
+                            supportWebView.evaluateJavascript(
+                                    "if (typeof window.updateLiveStats === 'function') { window.updateLiveStats("
+                                            + finalDownloads + ", " + finalStars + "); }",
+                                    null);
                         } catch (Throwable t) {
                             Log.e(TAG, "Error updating stats in support webview", t);
                         }
@@ -2221,7 +2276,8 @@ public class MainActivity extends Activity {
             script.put("id", "default_duck_clean");
             script.put("name", "Duck.ai Ultra Clean Unified");
             script.put("author", "iJahangard (https://github.com/iJahangard)");
-            script.put("description", "Unified, clean split-screen with centered items and coordinated floating buttons. Created by iJahangard.");
+            script.put("description",
+                    "Unified, clean split-screen with centered items and coordinated floating buttons. Created by iJahangard.");
             script.put("match", "*://*.duck.ai/*, *://*.duckduckgo.com/*");
             script.put("enabled", false);
             script.put("code", DEFAULT_SAMPLE_USER_SCRIPT);
@@ -2234,7 +2290,8 @@ public class MainActivity extends Activity {
     }
 
     private void injectUserScripts(WebView view, String url) {
-        if (isSafeMode || view == null) return;
+        if (isSafeMode || view == null)
+            return;
         try {
             SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
             String scriptsJson = prefs.getString("user_scripts", null);
@@ -2273,11 +2330,12 @@ public class MainActivity extends Activity {
         String[] patterns = matchPatterns.split(",");
         for (String pattern : patterns) {
             String p = pattern.trim();
-            if (p.isEmpty() || p.equals("*")) return true;
+            if (p.isEmpty() || p.equals("*"))
+                return true;
             String regex = p.replace(".", "\\.")
-                            .replace("**", ".*")
-                            .replace("*", ".*")
-                            .replace("?", ".");
+                    .replace("**", ".*")
+                    .replace("*", ".*")
+                    .replace("?", ".");
             if (url.matches(regex) || url.contains("duck.ai") || url.contains("duckduckgo.com")) {
                 return true;
             }
@@ -2287,28 +2345,28 @@ public class MainActivity extends Activity {
 
     private String wrapUserScriptCode(String code) {
         return "(function() {\n" +
-               "  try {\n" +
-               "    if (typeof window.GM_addStyle === 'undefined') {\n" +
-               "      window.GM_addStyle = function(css) {\n" +
-               "        var head = document.getElementsByTagName('head')[0] || document.documentElement;\n" +
-               "        var style = document.createElement('style');\n" +
-               "        style.type = 'text/css';\n" +
-               "        style.appendChild(document.createTextNode(css));\n" +
-               "        head.appendChild(style);\n" +
-               "        return style;\n" +
-               "      };\n" +
-               "    }\n" +
-               "    if (typeof GM_addStyle === 'undefined') {\n" +
-               "      var GM_addStyle = window.GM_addStyle;\n" +
-               "    }\n" +
-               "    if (typeof unsafeWindow === 'undefined') {\n" +
-               "      var unsafeWindow = window;\n" +
-               "    }\n" +
-               code + "\n" +
-               "  } catch (err) {\n" +
-               "    console.error('UserScript execution error:', err);\n" +
-               "  }\n" +
-               "})();";
+                "  try {\n" +
+                "    if (typeof window.GM_addStyle === 'undefined') {\n" +
+                "      window.GM_addStyle = function(css) {\n" +
+                "        var head = document.getElementsByTagName('head')[0] || document.documentElement;\n" +
+                "        var style = document.createElement('style');\n" +
+                "        style.type = 'text/css';\n" +
+                "        style.appendChild(document.createTextNode(css));\n" +
+                "        head.appendChild(style);\n" +
+                "        return style;\n" +
+                "      };\n" +
+                "    }\n" +
+                "    if (typeof GM_addStyle === 'undefined') {\n" +
+                "      var GM_addStyle = window.GM_addStyle;\n" +
+                "    }\n" +
+                "    if (typeof unsafeWindow === 'undefined') {\n" +
+                "      var unsafeWindow = window;\n" +
+                "    }\n" +
+                code + "\n" +
+                "  } catch (err) {\n" +
+                "    console.error('UserScript execution error:', err);\n" +
+                "  }\n" +
+                "})();";
     }
 
     private String formatMarkdownFilename(String filename, String mimetype) {
@@ -2337,7 +2395,9 @@ public class MainActivity extends Activity {
         String ext = (dotIndex > 0) ? filename.substring(dotIndex) : "";
 
         // Ensure timestamp is present on markdown exports and generic names
-        if (baseName.equalsIgnoreCase("download") || baseName.equalsIgnoreCase("chat") || baseName.equalsIgnoreCase("export") || baseName.equalsIgnoreCase("duckduckgo_chat") || baseName.equalsIgnoreCase("duck_ai_chat")) {
+        if (baseName.equalsIgnoreCase("download") || baseName.equalsIgnoreCase("chat")
+                || baseName.equalsIgnoreCase("export") || baseName.equalsIgnoreCase("duckduckgo_chat")
+                || baseName.equalsIgnoreCase("duck_ai_chat")) {
             filename = "Duck_AI_Chat_" + timestamp + ext;
         } else if (ext.equalsIgnoreCase(".md") && !baseName.matches(".*_\\d{8}_\\d{6}$")) {
             filename = baseName + "_" + timestamp + ext;
@@ -2413,7 +2473,8 @@ public class MainActivity extends Activity {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, mimetype);
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + File.separator + "duck.ai");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + File.separator + "duck.ai");
 
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri != null) {
@@ -2424,7 +2485,8 @@ public class MainActivity extends Activity {
                     }
                 }
             } else {
-                File path = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "duck.ai");
+                File path = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "duck.ai");
                 if (!path.exists()) {
                     path.mkdirs();
                 }
@@ -2434,13 +2496,15 @@ public class MainActivity extends Activity {
                     os.write(data);
                     fileUri = Uri.fromFile(file);
                 }
-                MediaScannerConnection.scanFile(this, new String[]{file.getAbsolutePath()}, new String[]{mimetype}, null);
+                MediaScannerConnection.scanFile(this, new String[] { file.getAbsolutePath() },
+                        new String[] { mimetype }, null);
             }
 
             if (fileUri != null) {
                 final Uri finalUri = fileUri;
                 runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, getString(R.string.download) + " " + finalFilename, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, getString(R.string.download) + " " + finalFilename,
+                            Toast.LENGTH_SHORT).show();
                     showDownloadNotification(finalFilename, finalMimetype, finalUri);
                 });
             }
@@ -2449,7 +2513,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void promptAndStartStandardDownload(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+    private void promptAndStartStandardDownload(String url, String userAgent, String contentDisposition,
+            String mimetype, long contentLength) {
         runOnUiThread(() -> {
             String filename = URLUtilCompat.getFilenameFromContentDisposition(contentDisposition);
             if (filename == null || filename.isEmpty()) {
@@ -2510,7 +2575,8 @@ public class MainActivity extends Activity {
             request.setMimeType(mimetype);
         }
 
-        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "duck.ai" + File.separator + filename);
+        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+                "duck.ai" + File.separator + filename);
         Toast.makeText(this, getString(R.string.download) + " " + filename, Toast.LENGTH_SHORT).show();
         DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         if (dm != null)
@@ -2520,13 +2586,15 @@ public class MainActivity extends Activity {
     private boolean checkDownloadPermissions() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, DOWNLOAD_PERMISSION_REQUEST_CODE);
+                requestPermissions(new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE },
+                        DOWNLOAD_PERMISSION_REQUEST_CODE);
                 return false;
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, DOWNLOAD_PERMISSION_REQUEST_CODE);
+                requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                        DOWNLOAD_PERMISSION_REQUEST_CODE);
                 return false;
             }
         }
@@ -2536,9 +2604,10 @@ public class MainActivity extends Activity {
     private void showDownloadNotification(String filename, String mimeType, Uri uri) {
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         String channelId = "duck_downloads";
-        
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(channelId, "Downloads", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel channel = new NotificationChannel(channelId, "Downloads",
+                    NotificationManager.IMPORTANCE_DEFAULT);
             notificationManager.createNotificationChannel(channel);
         }
 
@@ -2583,11 +2652,14 @@ public class MainActivity extends Activity {
             if (writeGranted) {
                 if (isPendingBlob) {
                     if (pendingBlobData != null) {
-                        promptAndSaveBlob(pendingBlobData, pendingBlobMimetype, pendingBlobContentDisposition, pendingBlobCurrentUrl);
+                        promptAndSaveBlob(pendingBlobData, pendingBlobMimetype, pendingBlobContentDisposition,
+                                pendingBlobCurrentUrl);
                     }
                 } else {
                     if (pendingDownloadUrl != null) {
-                        promptAndStartStandardDownload(pendingDownloadUrl, pendingDownloadUserAgent, pendingDownloadContentDisposition, pendingDownloadMimetype, pendingDownloadContentLength);
+                        promptAndStartStandardDownload(pendingDownloadUrl, pendingDownloadUserAgent,
+                                pendingDownloadContentDisposition, pendingDownloadMimetype,
+                                pendingDownloadContentLength);
                     }
                 }
             } else {
@@ -2625,54 +2697,54 @@ public class MainActivity extends Activity {
             View root = findViewById(android.R.id.content);
             if (root instanceof android.view.ViewGroup) {
                 android.view.ViewGroup viewGroup = (android.view.ViewGroup) root;
-                
+
                 View oldBanner = viewGroup.findViewWithTag("attention_banner");
                 if (oldBanner != null) {
                     viewGroup.removeView(oldBanner);
                 }
-                
+
                 android.widget.LinearLayout bannerCard = new android.widget.LinearLayout(this);
                 bannerCard.setTag("attention_banner");
                 bannerCard.setOrientation(android.widget.LinearLayout.VERTICAL);
-                
+
                 android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
                 shape.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
                 shape.setColor(Color.parseColor("#d32f2f"));
                 shape.setCornerRadius(12 * getResources().getDisplayMetrics().density);
                 bannerCard.setBackground(shape);
-                
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     bannerCard.setElevation(16 * getResources().getDisplayMetrics().density);
                 }
-                
+
                 android.widget.TextView textView = new android.widget.TextView(this);
                 textView.setText(message);
                 textView.setTextColor(Color.WHITE);
                 textView.setTextSize(16);
-                textView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                textView.setTypeface(
+                        android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
                 int padding = (int) (16 * getResources().getDisplayMetrics().density);
                 textView.setPadding(padding, padding, padding, padding);
                 textView.setGravity(android.view.Gravity.CENTER);
-                
+
                 bannerCard.addView(textView);
-                
+
                 android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                         android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
-                );
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
                 int margin = (int) (16 * getResources().getDisplayMetrics().density);
-                lp.setMargins(margin, margin + (int)(24 * getResources().getDisplayMetrics().density), margin, margin);
+                lp.setMargins(margin, margin + (int) (24 * getResources().getDisplayMetrics().density), margin, margin);
                 lp.gravity = android.view.Gravity.TOP;
-                
+
                 bannerCard.setTranslationY(-300);
                 viewGroup.addView(bannerCard, lp);
-                
+
                 bannerCard.animate()
                         .translationY(0)
                         .setDuration(400)
                         .setInterpolator(new android.view.animation.OvershootInterpolator())
                         .start();
-                
+
                 bannerCard.postDelayed(() -> {
                     bannerCard.animate()
                             .translationY(-400)
@@ -2698,7 +2770,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         runOnUiThread(() -> {
-            if (chatWebView != null && chatWebView.getUrl() != null && chatWebView.getUrl().startsWith("https://duck")) {
+            if (chatWebView != null && chatWebView.getUrl() != null
+                    && chatWebView.getUrl().startsWith("https://duck")) {
                 chatWebView.evaluateJavascript(DUMP_CHATS_JS, null);
             }
         });
@@ -2725,7 +2798,8 @@ public class MainActivity extends Activity {
         String action = intent.getAction();
         String type = intent.getType();
         Uri data = intent.getData();
-        Log.d(TAG, "handleIntent: action = " + action + ", type = " + type + ", data = " + (data != null ? data.toString() : "null"));
+        Log.d(TAG, "handleIntent: action = " + action + ", type = " + type + ", data = "
+                + (data != null ? data.toString() : "null"));
         if (intent.getExtras() != null) {
             for (String key : intent.getExtras().keySet()) {
                 Log.d(TAG, "  extra: " + key + " = " + intent.getExtras().get(key));
@@ -2747,7 +2821,7 @@ public class MainActivity extends Activity {
                         handoffObj.put("aiChatPrompt", query);
                         handoffObj.put("aiChatAutoPrompt", false);
                         String handoffJson = handoffObj.toString();
-                        
+
                         Uri.Builder builder = Uri.parse("https://duck.ai/chat").buildUpon()
                                 .appendQueryParameter("q", query)
                                 .appendQueryParameter("handoff", handoffJson);
@@ -2762,7 +2836,8 @@ public class MainActivity extends Activity {
             } else {
                 chatWebView.loadUrl("https://duck.ai/");
             }
-        } else if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action) || Intent.ACTION_PROCESS_TEXT.equals(action)) {
+        } else if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)
+                || Intent.ACTION_PROCESS_TEXT.equals(action)) {
             String sharedText = null;
             java.util.ArrayList<Uri> streamUris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
             Uri streamUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -2773,97 +2848,112 @@ public class MainActivity extends Activity {
                 SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
                 boolean useNewUpload = prefs.getBoolean("use_new_upload", true);
                 String ext = DocConverter.getFileExtension(this, streamUri, type);
-                if (useNewUpload && ("pdf".equalsIgnoreCase(ext) || "application/pdf".equals(type) || (type != null && type.contains("pdf")))) {
+                if (useNewUpload && ("pdf".equalsIgnoreCase(ext) || "application/pdf".equals(type)
+                        || (type != null && type.contains("pdf")))) {
                     String filename = DocConverter.getFileName(this, streamUri);
-                    DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this, "Checking " + filename + "...", null);
-                    DocConverter.getInstance(this).processNativePdf(streamUri, new DocConverter.DocumentProcessingCallback() {
-                        @Override
-                        public void onStatusUpdate(String status) {
-                            progress.setMessage(status);
-                        }
+                    DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this,
+                            "Checking " + filename + "...", null);
+                    DocConverter.getInstance(this).processNativePdf(streamUri,
+                            new DocConverter.DocumentProcessingCallback() {
+                                @Override
+                                public void onStatusUpdate(String status) {
+                                    progress.setMessage(status);
+                                }
 
-                        @Override
-                        public void onTextReady(String text) {}
+                                @Override
+                                public void onTextReady(String text) {
+                                }
 
-                        @Override
-                        public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
-                            progress.dismiss();
-                            pendingSharedFileUris = pdfUris;
-                            pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0) : null;
-                            if (pdfUris != null && pdfUris.size() > 1) {
-                                showCustomBanner("PDF split into " + pdfUris.size() + " parts (15 pages max each)! Tap 📎 to attach");
-                            } else {
-                                showCustomBanner("Tap 📎 to attach the shared file");
-                            }
-                            SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                            boolean continueLastChat = prefs.getBoolean("continue_last_chat", false);
-                            if (continueLastChat) {
-                                pendingContinueLastChat = true;
-                            }
-                            String docSuffix = prefs.getString("shared_doc_suffix", "");
-                            if (docSuffix != null && !docSuffix.trim().isEmpty()) {
-                                loadDuckChatPrompt(docSuffix);
-                            } else {
-                                chatWebView.loadUrl("https://duck.ai/chat");
-                            }
-                        }
+                                @Override
+                                public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                                    progress.dismiss();
+                                    pendingSharedFileUris = pdfUris;
+                                    pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0)
+                                            : null;
+                                    if (pdfUris != null && pdfUris.size() > 1) {
+                                        showCustomBanner("PDF split into " + pdfUris.size()
+                                                + " parts (15 pages max each)! Tap 📎 to attach");
+                                    } else {
+                                        showCustomBanner("Tap 📎 to attach the shared file");
+                                    }
+                                    SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                                    boolean continueLastChat = prefs.getBoolean("continue_last_chat", false);
+                                    if (continueLastChat) {
+                                        pendingContinueLastChat = true;
+                                    }
+                                    String docSuffix = prefs.getString("shared_doc_suffix", "");
+                                    if (docSuffix != null && !docSuffix.trim().isEmpty()) {
+                                        loadDuckChatPrompt(docSuffix);
+                                    } else {
+                                        chatWebView.loadUrl("https://duck.ai/chat");
+                                    }
+                                }
 
-                        @Override
-                        public void onError(String errorMessage) {
-                            progress.dismiss();
-                            pendingSharedFileUri = saveUriToTempFile(streamUri, ".pdf");
-                        }
-                    });
+                                @Override
+                                public void onError(String errorMessage) {
+                                    progress.dismiss();
+                                    pendingSharedFileUri = saveUriToTempFile(streamUri, ".pdf");
+                                }
+                            });
                     return;
-                } else if (useNewUpload && (DocConverter.isSupportedDoc(this, streamUri, type) || DocConverter.isPlainTextDoc(this, streamUri, type))) {
+                } else if (useNewUpload && (DocConverter.isSupportedDoc(this, streamUri, type)
+                        || DocConverter.isPlainTextDoc(this, streamUri, type))) {
                     String filename = DocConverter.getFileName(this, streamUri);
-                    DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this, "Processing " + filename + "...", null);
-                    DocConverter.getInstance(this).processDocument(streamUri, type, new DocConverter.DocumentProcessingCallback() {
-                        @Override
-                        public void onStatusUpdate(String status) {
-                            progress.setMessage(status);
-                        }
+                    DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this,
+                            "Processing " + filename + "...", null);
+                    DocConverter.getInstance(this).processDocument(streamUri, type,
+                            new DocConverter.DocumentProcessingCallback() {
+                                @Override
+                                public void onStatusUpdate(String status) {
+                                    progress.setMessage(status);
+                                }
 
-                        @Override
-                        public void onTextReady(String text) {
-                            progress.dismiss();
-                            loadDuckChatPrompt(text);
-                        }
+                                @Override
+                                public void onTextReady(String text) {
+                                    progress.dismiss();
+                                    loadDuckChatPrompt(text);
+                                }
 
-                        @Override
-                        public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
-                            progress.dismiss();
-                            pendingSharedFileUris = pdfUris;
-                            pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0) : null;
-                            if (pdfUris != null && pdfUris.size() > 1) {
-                                showCustomBanner("Document split into " + pdfUris.size() + " parts (15 pages max each)! Tap 📎 to attach");
-                            } else {
-                                showCustomBanner("Tap 📎 to attach the converted document");
-                            }
-                            SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                            String docSuffix = prefs.getString("shared_doc_suffix", "");
-                            if (docSuffix != null && !docSuffix.trim().isEmpty()) {
-                                loadDuckChatPrompt(docSuffix);
-                            } else {
-                                chatWebView.loadUrl("https://duck.ai/chat");
-                            }
-                        }
+                                @Override
+                                public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                                    progress.dismiss();
+                                    pendingSharedFileUris = pdfUris;
+                                    pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0)
+                                            : null;
+                                    if (pdfUris != null && pdfUris.size() > 1) {
+                                        showCustomBanner("Document split into " + pdfUris.size()
+                                                + " parts (15 pages max each)! Tap 📎 to attach");
+                                    } else {
+                                        showCustomBanner("Tap 📎 to attach the converted document");
+                                    }
+                                    SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                                    String docSuffix = prefs.getString("shared_doc_suffix", "");
+                                    if (docSuffix != null && !docSuffix.trim().isEmpty()) {
+                                        loadDuckChatPrompt(docSuffix);
+                                    } else {
+                                        chatWebView.loadUrl("https://duck.ai/chat");
+                                    }
+                                }
 
-                        @Override
-                        public void onError(String errorMessage) {
-                            progress.dismiss();
-                            Toast.makeText(MainActivity.this, "Failed: " + errorMessage, Toast.LENGTH_LONG).show();
-                        }
-                    });
+                                @Override
+                                public void onError(String errorMessage) {
+                                    progress.dismiss();
+                                    Toast.makeText(MainActivity.this, "Failed: " + errorMessage, Toast.LENGTH_LONG)
+                                            .show();
+                                }
+                            });
                     return;
                 } else {
                     if (type != null && type.startsWith("image/")) {
                         String imgExt = ".jpg";
-                        if (type.contains("png")) imgExt = ".png";
-                        else if (type.contains("webp")) imgExt = ".webp";
+                        if (type.contains("png"))
+                            imgExt = ".png";
+                        else if (type.contains("webp"))
+                            imgExt = ".webp";
                         pendingSharedFileUri = saveUriToTempFile(streamUri, imgExt);
                     } else {
-                        pendingSharedFileUri = saveUriToTempFile(streamUri, (ext != null && !ext.isEmpty()) ? ("." + ext) : "");
+                        pendingSharedFileUri = saveUriToTempFile(streamUri,
+                                (ext != null && !ext.isEmpty()) ? ("." + ext) : "");
                     }
                 }
             } else if (Intent.ACTION_SEND.equals(action) && "text/plain".equals(type)) {
@@ -2977,7 +3067,8 @@ public class MainActivity extends Activity {
     }
 
     private void loadDuckChatPrompt(String promptText) {
-        if (promptText == null || promptText.trim().isEmpty()) return;
+        if (promptText == null || promptText.trim().isEmpty())
+            return;
         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
         boolean continueLastChat = prefs.getBoolean("continue_last_chat", false);
         if (continueLastChat) {
@@ -3017,7 +3108,7 @@ public class MainActivity extends Activity {
             }
             promptDialog = new android.app.Dialog(MainActivity.this);
             promptDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            
+
             WebView webView = new WebView(MainActivity.this);
             webView.setBackgroundColor(Color.TRANSPARENT);
             WebSettings ws = webView.getSettings();
@@ -3025,7 +3116,7 @@ public class MainActivity extends Activity {
             ws.setDomStorageEnabled(true);
             ws.setAllowFileAccess(false);
             ws.setAllowContentAccess(false);
-            
+
             webView.addJavascriptInterface(new Object() {
                 @JavascriptInterface
                 public void sendPrompt(String text) {
@@ -3033,21 +3124,22 @@ public class MainActivity extends Activity {
                         if (promptDialog != null && promptDialog.isShowing()) {
                             promptDialog.dismiss();
                         }
-                        if (text == null || text.trim().isEmpty()) return;
-                        
+                        if (text == null || text.trim().isEmpty())
+                            return;
+
                         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
                         String suffix = prefs.getString("ask_duck_suffix", "");
                         String promptText = text.trim();
                         if (suffix != null && !suffix.trim().isEmpty()) {
                             promptText = promptText + "\n\n" + suffix;
                         }
-                        
+
                         try {
                             org.json.JSONObject handoffObj = new org.json.JSONObject();
                             handoffObj.put("aiChatPrompt", promptText);
                             handoffObj.put("aiChatAutoPrompt", true);
                             String handoffJson = handoffObj.toString();
-                            
+
                             Uri.Builder builder = Uri.parse("https://duck.ai/chat").buildUpon()
                                     .appendQueryParameter("q", promptText)
                                     .appendQueryParameter("handoff", handoffJson);
@@ -3072,8 +3164,8 @@ public class MainActivity extends Activity {
                 public void showSoftKeyboard() {
                     runOnUiThread(() -> {
                         webView.requestFocus();
-                        android.view.inputmethod.InputMethodManager imm = 
-                            (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(
+                                Context.INPUT_METHOD_SERVICE);
                         if (imm != null) {
                             imm.showSoftInput(webView, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
                         }
@@ -3084,7 +3176,7 @@ public class MainActivity extends Activity {
             webView.loadUrl("file:///android_asset/prompt_dialog.html");
             promptDialog.setContentView(webView);
             promptDialog.show();
-            
+
             Window window = promptDialog.getWindow();
             if (window != null) {
                 window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
@@ -3105,13 +3197,15 @@ public class MainActivity extends Activity {
     private class MyWebViewClient extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            if (url == null) return false;
-            if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("javascript:") || url.startsWith("file:")) {
+            if (url == null)
+                return false;
+            if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("javascript:")
+                    || url.startsWith("file:")) {
                 return false;
             }
             Uri uri = Uri.parse(url);
             String host = uri.getHost();
-            
+
             // Allow duck.ai and duckduckgo.com links to load inside the app
             if (host != null && (host.endsWith("duck.ai") || host.endsWith("duckduckgo.com"))) {
                 return false;
@@ -3139,7 +3233,8 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             progressBar.setVisibility(View.GONE);
-            if (isSafeMode) return;
+            if (isSafeMode)
+                return;
             isPageLoadingComplete = true;
             safeEvaluateJavascript(view, BLOB_JS);
             safeEvaluateJavascript(view, CLIPBOARD_JS);
@@ -3171,11 +3266,13 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame()) {
                     String url = request.getUrl().toString();
                     if (url.contains("duck.ai") || url.contains("duckduckgo.com")) {
-                        Log.d(TAG, "Connection failed for main frame, replacing with local chats: " + error.getDescription());
+                        Log.d(TAG, "Connection failed for main frame, replacing with local chats: "
+                                + error.getDescription());
                         runOnUiThread(() -> {
                             view.loadUrl("file:///android_asset/chats_viewer.html");
                         });
-                        return; // Prevent calling super, which displays the default "Webpage not available" error page
+                        return; // Prevent calling super, which displays the default "Webpage not available"
+                                // error page
                     }
                 }
             }
@@ -3199,7 +3296,8 @@ public class MainActivity extends Activity {
         @Override
         public void onProgressChanged(WebView view, int newProgress) {
             super.onProgressChanged(view, newProgress);
-            if (isSafeMode) return;
+            if (isSafeMode)
+                return;
             if (newProgress > 5 && !hasInjectedProgressJs) {
                 hasInjectedProgressJs = true;
                 safeEvaluateJavascript(view, BLOB_JS);
@@ -3255,12 +3353,13 @@ public class MainActivity extends Activity {
 
             AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this);
             builder.setTitle("Select Option");
-            builder.setItems(new CharSequence[]{"Camera", "File Manager"}, new DialogInterface.OnClickListener() {
+            builder.setItems(new CharSequence[] { "Camera", "File Manager" }, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     if (which == 0) {
                         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                            requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST_CODE);
+                            requestPermissions(new String[] { Manifest.permission.CAMERA },
+                                    CAMERA_PERMISSION_REQUEST_CODE);
                         } else {
                             openCamera();
                         }
@@ -3318,7 +3417,8 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && intent != null) {
                 try {
                     result = WebChromeClient.FileChooserParams.parseResult(resultCode, intent);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
                 if (result == null) {
                     if (intent.getClipData() != null) {
                         int count = intent.getClipData().getItemCount();
@@ -3341,86 +3441,97 @@ public class MainActivity extends Activity {
                     Uri fileUri = result[0];
                     String ext = DocConverter.getFileExtension(this, fileUri, null);
                     if ("pdf".equalsIgnoreCase(ext)) {
-                        DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this, "Checking PDF pages...", null);
-                        DocConverter.getInstance(this).processNativePdf(fileUri, new DocConverter.DocumentProcessingCallback() {
-                            @Override
-                            public void onStatusUpdate(String status) {
-                                progress.setMessage(status);
-                            }
-
-                            @Override
-                            public void onTextReady(String text) {}
-
-                            @Override
-                            public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
-                                progress.dismiss();
-                                if (pdfUris != null && pdfUris.size() > 1) {
-                                    if (mUploadMessage != null) {
-                                        mUploadMessage.onReceiveValue(null);
-                                        mUploadMessage = null;
+                        DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this,
+                                "Checking PDF pages...", null);
+                        DocConverter.getInstance(this).processNativePdf(fileUri,
+                                new DocConverter.DocumentProcessingCallback() {
+                                    @Override
+                                    public void onStatusUpdate(String status) {
+                                        progress.setMessage(status);
                                     }
-                                    pendingSharedFileUris = pdfUris;
-                                    pendingSharedFileUri = pdfUris.get(0);
-                                    showCustomBanner("PDF split into " + pdfUris.size() + " parts (15 pages max each)! Tap 📎 to attach");
-                                } else {
-                                    if (mUploadMessage != null) {
-                                        mUploadMessage.onReceiveValue(new Uri[]{ fileUri });
-                                        mUploadMessage = null;
-                                    }
-                                }
-                            }
 
-                            @Override
-                            public void onError(String errorMessage) {
-                                progress.dismiss();
-                                if (mUploadMessage != null) {
-                                    mUploadMessage.onReceiveValue(new Uri[]{ fileUri });
-                                    mUploadMessage = null;
-                                }
-                            }
-                        });
+                                    @Override
+                                    public void onTextReady(String text) {
+                                    }
+
+                                    @Override
+                                    public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                                        progress.dismiss();
+                                        if (pdfUris != null && pdfUris.size() > 1) {
+                                            if (mUploadMessage != null) {
+                                                mUploadMessage.onReceiveValue(null);
+                                                mUploadMessage = null;
+                                            }
+                                            pendingSharedFileUris = pdfUris;
+                                            pendingSharedFileUri = pdfUris.get(0);
+                                            showCustomBanner("PDF split into " + pdfUris.size()
+                                                    + " parts (15 pages max each)! Tap 📎 to attach");
+                                        } else {
+                                            if (mUploadMessage != null) {
+                                                mUploadMessage.onReceiveValue(new Uri[] { fileUri });
+                                                mUploadMessage = null;
+                                            }
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(String errorMessage) {
+                                        progress.dismiss();
+                                        if (mUploadMessage != null) {
+                                            mUploadMessage.onReceiveValue(new Uri[] { fileUri });
+                                            mUploadMessage = null;
+                                        }
+                                    }
+                                });
                         return;
                     }
-                    if (DocConverter.isSupportedDoc(this, fileUri, null) || DocConverter.isPlainTextDoc(this, fileUri, null)) {
+                    if (DocConverter.isSupportedDoc(this, fileUri, null)
+                            || DocConverter.isPlainTextDoc(this, fileUri, null)) {
                         mUploadMessage.onReceiveValue(null);
                         mUploadMessage = null;
                         String filename = DocConverter.getFileName(this, fileUri);
-                        DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this, "Processing " + filename + "...", null);
-                        DocConverter.getInstance(this).processDocument(fileUri, null, new DocConverter.DocumentProcessingCallback() {
-                            @Override
-                            public void onStatusUpdate(String status) {
-                                progress.setMessage(status);
-                            }
+                        DocConverter.ProgressDialogController progress = DocConverter.showProgressDialog(this,
+                                "Processing " + filename + "...", null);
+                        DocConverter.getInstance(this).processDocument(fileUri, null,
+                                new DocConverter.DocumentProcessingCallback() {
+                                    @Override
+                                    public void onStatusUpdate(String status) {
+                                        progress.setMessage(status);
+                                    }
 
-                            @Override
-                            public void onTextReady(String text) {
-                                progress.dismiss();
-                                loadDuckChatPrompt(text);
-                            }
+                                    @Override
+                                    public void onTextReady(String text) {
+                                        progress.dismiss();
+                                        loadDuckChatPrompt(text);
+                                    }
 
-                            @Override
-                            public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
-                                progress.dismiss();
-                                pendingSharedFileUris = pdfUris;
-                                pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0) : null;
-                                if (pdfUris != null && pdfUris.size() > 1) {
-                                    showCustomBanner("Document split into " + pdfUris.size() + " parts (15 pages max each)! Tap 📎 to attach");
-                                } else {
-                                    showCustomBanner("Document converted to PDF! Tap 📎 to attach it");
-                                }
-                                SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                                String docSuffix = prefs.getString("shared_doc_suffix", "");
-                                if (docSuffix != null && !docSuffix.trim().isEmpty()) {
-                                    loadDuckChatPrompt(docSuffix);
-                                }
-                            }
+                                    @Override
+                                    public void onPdfReady(java.util.List<Uri> pdfUris, String originalName) {
+                                        progress.dismiss();
+                                        pendingSharedFileUris = pdfUris;
+                                        pendingSharedFileUri = (pdfUris != null && !pdfUris.isEmpty()) ? pdfUris.get(0)
+                                                : null;
+                                        if (pdfUris != null && pdfUris.size() > 1) {
+                                            showCustomBanner("Document split into " + pdfUris.size()
+                                                    + " parts (15 pages max each)! Tap 📎 to attach");
+                                        } else {
+                                            showCustomBanner("Document converted to PDF! Tap 📎 to attach it");
+                                        }
+                                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs",
+                                                MODE_PRIVATE);
+                                        String docSuffix = prefs.getString("shared_doc_suffix", "");
+                                        if (docSuffix != null && !docSuffix.trim().isEmpty()) {
+                                            loadDuckChatPrompt(docSuffix);
+                                        }
+                                    }
 
-                            @Override
-                            public void onError(String errorMessage) {
-                                progress.dismiss();
-                                Toast.makeText(MainActivity.this, "Conversion failed: " + errorMessage, Toast.LENGTH_LONG).show();
-                            }
-                        });
+                                    @Override
+                                    public void onError(String errorMessage) {
+                                        progress.dismiss();
+                                        Toast.makeText(MainActivity.this, "Conversion failed: " + errorMessage,
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                });
                         return;
                     }
                 }
@@ -3457,7 +3568,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        //clearCacheData();
+        // clearCacheData();
         if (chatWebView != null) {
             chatWebView.destroy();
         }
