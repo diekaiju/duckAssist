@@ -294,6 +294,17 @@
 
             <div class="setting-row">
                 <div class="setting-info">
+                    <div class="setting-label">Show Assistant on Lock Screen</div>
+                    <div class="setting-desc">Open the Assistant drawer over the lock screen. When off, you will be prompted to unlock first.</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="show_on_lock_screen">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
                     <div class="setting-label">Bottom Drawer (Shared Intents)</div>
                     <div class="setting-desc">Use bottom drawer panel for Shared Text & Documents</div>
                 </div>
@@ -459,6 +470,7 @@
             const promptLaunchEl = document.getElementById('prompt_on_launch');
             const data = {
                 use_drawer_assistant: document.getElementById('use_drawer_assistant').checked,
+                show_on_lock_screen: document.getElementById('show_on_lock_screen') ? document.getElementById('show_on_lock_screen').checked : false,
                 use_drawer_shared: document.getElementById('use_drawer_shared').checked,
                 trigger_voice_assistant: document.getElementById('trigger_voice_assistant').checked,
                 continue_last_chat: document.getElementById('continue_last_chat').checked,
@@ -480,6 +492,10 @@
                 try {
                     const settings = JSON.parse(AndroidSettings.getSettingsJson());
                     document.getElementById('use_drawer_assistant').checked = settings.use_drawer_assistant;
+                    const showOnLockScreenEl = document.getElementById('show_on_lock_screen');
+                    if (showOnLockScreenEl) {
+                        showOnLockScreenEl.checked = settings.show_on_lock_screen || false;
+                    }
                     document.getElementById('use_drawer_shared').checked = settings.use_drawer_shared;
                     document.getElementById('trigger_voice_assistant').checked = settings.trigger_voice_assistant;
                     document.getElementById('continue_last_chat').checked = settings.continue_last_chat || false;

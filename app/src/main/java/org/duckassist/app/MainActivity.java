@@ -1246,6 +1246,7 @@ public class MainActivity extends Activity {
                     org.json.JSONObject obj = new org.json.JSONObject();
                     try {
                         obj.put("use_drawer_assistant", prefs.getBoolean("use_drawer_assistant", true));
+                        obj.put("show_on_lock_screen", prefs.getBoolean("show_on_lock_screen", false));
                         obj.put("use_drawer_shared", prefs.getBoolean("use_drawer_shared", true));
                         obj.put("trigger_voice_assistant", prefs.getBoolean("trigger_voice_assistant", true));
                         obj.put("continue_last_chat", prefs.getBoolean("continue_last_chat", false));
@@ -1279,6 +1280,7 @@ public class MainActivity extends Activity {
                     isPinchTextZoomEnabled = newPinchTextZoom;
                     prefs.edit()
                          .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
+                         .putBoolean("show_on_lock_screen", obj.optBoolean("show_on_lock_screen", false))
                          .putBoolean("use_drawer_shared", obj.optBoolean("use_drawer_shared", true))
                          .putBoolean("trigger_voice_assistant", obj.optBoolean("trigger_voice_assistant", true))
                          .putBoolean("continue_last_chat", obj.optBoolean("continue_last_chat", false))
@@ -2807,8 +2809,32 @@ public class MainActivity extends Activity {
             }
         } else if (Intent.ACTION_ASSIST.equals(action)) {
             Log.d(TAG, "Assistance shortcut triggered");
-            pendingAutoFocus = false;
             SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+            boolean showOnLockScreen = prefs.getBoolean("show_on_lock_screen", false);
+            if (!showOnLockScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+                if (km != null && km.isKeyguardLocked()) {
+                    Log.d(TAG, "Device locked and show_on_lock_screen is off; requesting keyguard dismiss");
+                    km.requestDismissKeyguard(this, new android.app.KeyguardManager.KeyguardDismissCallback() {
+                        @Override
+                        public void onDismissSucceeded() {
+                            runOnUiThread(() -> handleIntent(intent, isResuming));
+                        }
+
+                        @Override
+                        public void onDismissCancelled() {
+                            runOnUiThread(() -> finish());
+                        }
+
+                        @Override
+                        public void onDismissError() {
+                            runOnUiThread(() -> finish());
+                        }
+                    });
+                    return;
+                }
+            }
+            pendingAutoFocus = false;
             boolean triggerVoice = prefs.getBoolean("trigger_voice_assistant", true);
             if (triggerVoice) {
                 pendingVoiceChat = true;

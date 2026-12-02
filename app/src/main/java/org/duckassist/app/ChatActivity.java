@@ -39,8 +39,42 @@ public class ChatActivity extends MainActivity {
         }
     }
 
+    private void applyLockScreenVisibility(android.content.Intent intent) {
+        boolean isAssist = intent != null && android.content.Intent.ACTION_ASSIST.equals(intent.getAction());
+        boolean showOnLockScreen = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
+                .getBoolean("show_on_lock_screen", false);
+        boolean allowOverLockScreen = isAssist && showOnLockScreen;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(allowOverLockScreen);
+            setTurnScreenOn(allowOverLockScreen);
+        } else if (allowOverLockScreen) {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
+        } else {
+            getWindow().clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
+            if (isAssist) {
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            } else {
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            }
+        }
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        applyLockScreenVisibility(intent);
+        super.onNewIntent(intent);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applyLockScreenVisibility(getIntent());
         super.onCreate(savedInstanceState);
 
         final View bottomDrawerCard = findViewById(R.id.bottomDrawerCard);
