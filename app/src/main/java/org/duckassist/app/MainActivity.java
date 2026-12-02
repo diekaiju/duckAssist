@@ -1698,10 +1698,8 @@ public class MainActivity extends Activity {
                             }
                         }
 
-                        // Merge indexedDB (when keep_deleted_chats is on, never lose previous chats on
-                        // partial dumps;
-                        // when off, mirror Duck.ai's current indexedDB so deleted chats are also
-                        // removed)
+                        // Merge indexedDB (when keep_deleted_chats is on, never lose previous chats on partial dumps;
+                        // when off, mirror Duck.ai's current indexedDB so deleted chats are also removed)
                         boolean keepDeletedChats = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
                                 .getBoolean("keep_deleted_chats", false);
                         org.json.JSONObject oldIdb = oldObj.optJSONObject("indexedDB");

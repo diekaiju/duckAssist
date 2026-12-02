@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -66,7 +65,6 @@
                 transform: translateY(12px);
                 opacity: 0;
             }
-
             to {
                 transform: translateY(0);
                 opacity: 1;
@@ -195,14 +193,14 @@
             background-color: white;
             transition: .2s ease;
             border-radius: 50%;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
         }
 
-        input:checked+.slider {
+        input:checked + .slider {
             background-color: var(--accent-color);
         }
 
-        input:checked+.slider:before {
+        input:checked + .slider:before {
             transform: translateX(20px);
         }
 
@@ -263,7 +261,7 @@
             gap: 10px;
         }
 
-        .proxy-grid>.input-group {
+        .proxy-grid > .input-group {
             margin-top: 8px;
             margin-bottom: 8px;
         }
@@ -310,23 +308,18 @@
         }
     </style>
 </head>
-
 <body>
     <div class="container">
         <header>
             <div class="header-title-container">
-                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    stroke-linecap="round" stroke-linejoin="round">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"></circle>
-                    <path
-                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-                    </path>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
                 <h1>duckAssist Settings</h1>
             </div>
             <button type="button" class="close-btn" onclick="cancel()" aria-label="Close Settings">
-                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none"
-                    stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -350,8 +343,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Show Assistant on Lock Screen</div>
-                    <div class="setting-desc">Open the Assistant drawer over the lock screen. When off, you will be
-                        prompted to unlock first.</div>
+                    <div class="setting-desc">Open the Assistant drawer over the lock screen. When off, you will be prompted to unlock first.</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="show_on_lock_screen">
@@ -384,8 +376,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Continue Last Chat (Shared Intents & Files)</div>
-                    <div class="setting-desc">Automatically resume the last active chat session when sharing text,
-                        links, or files/documents to the app</div>
+                    <div class="setting-desc">Automatically resume the last active chat session when sharing text, links, or files/documents to the app</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="continue_last_chat">
@@ -396,8 +387,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Auto Focus & Open Keyboard</div>
-                    <div class="setting-desc">Automatically focus the chat input box and open the keyboard when app
-                        opens</div>
+                    <div class="setting-desc">Automatically focus the chat input box and open the keyboard when app opens</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="auto_focus_keyboard">
@@ -408,8 +398,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">RTL Text Direction (ai-rtl-resolver)</div>
-                    <div class="setting-desc">Automatically detect and align Persian, Arabic, and Urdu text
-                        right-to-left in Duck.ai</div>
+                    <div class="setting-desc">Automatically detect and align Persian, Arabic, and Urdu text right-to-left in Duck.ai</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="rtl_resolver">
@@ -420,8 +409,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">New Upload Mechanism</div>
-                    <div class="setting-desc">Enable offline document conversion and multi-page PDF splitting before
-                        upload. Turn off for normal upload.</div>
+                    <div class="setting-desc">Enable offline document conversion and multi-page PDF splitting before upload. Turn off for normal upload.</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="use_new_upload">
@@ -432,8 +420,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Pinch to Zoom Text</div>
-                    <div class="setting-desc">Pinch to resize chat text. Turn off to use standard website pinch zoom.
-                    </div>
+                    <div class="setting-desc">Pinch to resize chat text. Turn off to use standard website pinch zoom.</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="pinch_text_zoom">
@@ -458,14 +445,12 @@
 
             <div class="input-group">
                 <label class="input-label" for="ask_duck_suffix">Ask duck.ai Suffix</label>
-                <textarea id="ask_duck_suffix"
-                    placeholder="Optional prompt suffix to append (e.g. Explain like I'm 5)"></textarea>
+                <textarea id="ask_duck_suffix" placeholder="Optional prompt suffix to append (e.g. Explain like I'm 5)"></textarea>
             </div>
 
             <div class="input-group">
                 <label class="input-label" for="shared_doc_suffix">Shared Document AI Suffix</label>
-                <textarea id="shared_doc_suffix"
-                    placeholder="Optional prompt suffix for shared files (e.g. Summarize this document)"></textarea>
+                <textarea id="shared_doc_suffix" placeholder="Optional prompt suffix for shared files (e.g. Summarize this document)"></textarea>
             </div>
 
             <div class="section-title">Network &amp; Proxy</div>
@@ -527,8 +512,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Keep Deleted Chats</div>
-                    <div class="setting-desc">Keep chats in Saved Chats even after deleting them on Duck.ai. Turn off to
-                        delete them from Saved Chats too.</div>
+                    <div class="setting-desc">Keep chats in Saved Chats even after deleting them on Duck.ai. Turn off to delete them from Saved Chats too.</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="keep_deleted_chats">
@@ -538,10 +522,8 @@
 
             <div class="setting-row">
                 <div class="setting-info">
-                    <div class="setting-label">Media &amp; Blob Capture <span
-                            class="badge-experimental">Experimental</span></div>
-                    <div class="setting-desc">Hook browser blobs and image stores for Saved Chats. When off, only normal
-                        text extraction is used.</div>
+                    <div class="setting-label">Media &amp; Blob Capture <span class="badge-experimental">Experimental</span></div>
+                    <div class="setting-desc">Hook browser blobs and image stores for Saved Chats. When off, only normal text extraction is used.</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="experimental_blob_capture">
@@ -554,8 +536,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">User Scripts</div>
-                    <div class="setting-desc">Add, edit, enable or disable custom JavaScript & UserScripts for Duck.ai
-                    </div>
+                    <div class="setting-desc">Add, edit, enable or disable custom JavaScript & UserScripts for Duck.ai</div>
                 </div>
                 <button type="button" class="action-btn" onclick="openScriptsManager()">Scripts</button>
             </div>
@@ -565,8 +546,7 @@
             <div class="setting-row">
                 <div class="setting-info">
                     <div class="setting-label">Support Developer</div>
-                    <div class="setting-desc">Donate, view download statistics, and explore the project repository.
-                    </div>
+                    <div class="setting-desc">Donate, view download statistics, and explore the project repository.</div>
                 </div>
                 <button type="button" class="action-btn" onclick="openSupportPage()">Support</button>
             </div>
@@ -785,5 +765,4 @@
         }
     </script>
 </body>
-
 </html>
