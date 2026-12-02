@@ -1440,6 +1440,7 @@ public class MainActivity extends Activity {
                         obj.put("proxy_port", prefs.getInt("proxy_port", 1080));
                         obj.put("proxy_username", prefs.getString("proxy_username", ""));
                         obj.put("proxy_password", prefs.getString("proxy_password", ""));
+                        obj.put("keep_deleted_chats", prefs.getBoolean("keep_deleted_chats", false));
                         obj.put("experimental_blob_capture", prefs.getBoolean("experimental_blob_capture", false));
                     } catch (Exception e) {
                         Log.e(TAG, "Error generating settings JSON", e);
@@ -1508,6 +1509,7 @@ public class MainActivity extends Activity {
                             .putInt("proxy_port", newProxyPort)
                             .putString("proxy_username", newProxyUser)
                             .putString("proxy_password", newProxyPass)
+                            .putBoolean("keep_deleted_chats", obj.optBoolean("keep_deleted_chats", false))
                             .putBoolean("experimental_blob_capture", newExpBlob)
                             .apply();
                     if (newExpBlob && !oldExpBlob && chatWebView != null) {
@@ -1696,10 +1698,15 @@ public class MainActivity extends Activity {
                             }
                         }
 
-                        // Merge indexedDB (never lose previous chats or images on partial dumps)
+                        // Merge indexedDB (when keep_deleted_chats is on, never lose previous chats on
+                        // partial dumps;
+                        // when off, mirror Duck.ai's current indexedDB so deleted chats are also
+                        // removed)
+                        boolean keepDeletedChats = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
+                                .getBoolean("keep_deleted_chats", false);
                         org.json.JSONObject oldIdb = oldObj.optJSONObject("indexedDB");
                         org.json.JSONObject newIdb = newObj.optJSONObject("indexedDB");
-                        if (oldIdb != null) {
+                        if (oldIdb != null && (keepDeletedChats || newIdb == null || newIdb.length() == 0)) {
                             if (newIdb == null) {
                                 newObj.put("indexedDB", oldIdb);
                             } else {
