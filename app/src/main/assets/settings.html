@@ -232,10 +232,43 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        textarea:focus {
+        textarea:focus,
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="password"]:focus,
+        select:focus {
             outline: none;
             border-color: var(--accent-color);
             box-shadow: 0 0 0 2px rgba(222, 88, 51, 0.2);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-primary);
+            font-size: 13.5px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .proxy-grid {
+            display: flex;
+            gap: 10px;
+        }
+
+        .proxy-grid > .input-group {
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        .proxy-fields.disabled {
+            opacity: 0.45;
+            pointer-events: none;
         }
 
         /* Action button styles */
@@ -405,6 +438,52 @@
                 <textarea id="shared_doc_suffix" placeholder="Optional prompt suffix for shared files (e.g. Summarize this document)"></textarea>
             </div>
 
+            <div class="section-title">Network &amp; Proxy</div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Enable Proxy</div>
+                    <div class="setting-desc">Route Duck.ai traffic through an HTTP, HTTPS, or SOCKS5(h) proxy</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="proxy_enabled">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div id="proxy_fields" class="proxy-fields">
+                <div class="input-group">
+                    <label class="input-label" for="proxy_type">Proxy Type</label>
+                    <select id="proxy_type">
+                        <option value="socks5">SOCKS5 (SOCKS5h)</option>
+                        <option value="http">HTTP</option>
+                        <option value="https">HTTPS</option>
+                    </select>
+                </div>
+
+                <div class="proxy-grid">
+                    <div class="input-group" style="flex: 2;">
+                        <label class="input-label" for="proxy_host">Host</label>
+                        <input type="text" id="proxy_host" placeholder="127.0.0.1 or proxy.example.com">
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label class="input-label" for="proxy_port">Port</label>
+                        <input type="number" id="proxy_port" min="1" max="65535" placeholder="1080">
+                    </div>
+                </div>
+
+                <div class="proxy-grid">
+                    <div class="input-group" style="flex: 1;">
+                        <label class="input-label" for="proxy_username">Username (Optional)</label>
+                        <input type="text" id="proxy_username" placeholder="Username">
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label class="input-label" for="proxy_password">Password (Optional)</label>
+                        <input type="password" id="proxy_password" placeholder="Password">
+                    </div>
+                </div>
+            </div>
+
             <div class="section-title">Data & Privacy</div>
 
             <div class="setting-row">
@@ -480,7 +559,13 @@
                 pinch_text_zoom: document.getElementById('pinch_text_zoom') ? document.getElementById('pinch_text_zoom').checked : true,
                 prompt_on_launch: promptLaunchEl ? promptLaunchEl.checked : false,
                 ask_duck_suffix: document.getElementById('ask_duck_suffix').value,
-                shared_doc_suffix: document.getElementById('shared_doc_suffix').value
+                shared_doc_suffix: document.getElementById('shared_doc_suffix').value,
+                proxy_enabled: document.getElementById('proxy_enabled') ? document.getElementById('proxy_enabled').checked : false,
+                proxy_type: document.getElementById('proxy_type') ? document.getElementById('proxy_type').value : 'socks5',
+                proxy_host: document.getElementById('proxy_host') ? document.getElementById('proxy_host').value.trim() : '',
+                proxy_port: document.getElementById('proxy_port') ? (parseInt(document.getElementById('proxy_port').value, 10) || 1080) : 1080,
+                proxy_username: document.getElementById('proxy_username') ? document.getElementById('proxy_username').value : '',
+                proxy_password: document.getElementById('proxy_password') ? document.getElementById('proxy_password').value : ''
             };
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.saveSettingsAuto) {
                 AndroidSettings.saveSettingsAuto(JSON.stringify(data));
@@ -518,12 +603,50 @@
                     }
                     document.getElementById('ask_duck_suffix').value = settings.ask_duck_suffix || '';
                     document.getElementById('shared_doc_suffix').value = settings.shared_doc_suffix || '';
+                    const proxyEnabledEl = document.getElementById('proxy_enabled');
+                    if (proxyEnabledEl) proxyEnabledEl.checked = settings.proxy_enabled || false;
+                    const proxyTypeEl = document.getElementById('proxy_type');
+                    if (proxyTypeEl) proxyTypeEl.value = settings.proxy_type || 'socks5';
+                    const proxyHostEl = document.getElementById('proxy_host');
+                    if (proxyHostEl) proxyHostEl.value = settings.proxy_host || '';
+                    const proxyPortEl = document.getElementById('proxy_port');
+                    if (proxyPortEl) proxyPortEl.value = settings.proxy_port || 1080;
+                    const proxyUserEl = document.getElementById('proxy_username');
+                    if (proxyUserEl) proxyUserEl.value = settings.proxy_username || '';
+                    const proxyPassEl = document.getElementById('proxy_password');
+                    if (proxyPassEl) proxyPassEl.value = settings.proxy_password || '';
                 } catch (e) {
                     console.error('Error loading settings from Android:', e);
                 }
             }
 
             syncMutualExclusivity();
+
+            const proxyEnabledCb = document.getElementById('proxy_enabled');
+            const proxyFieldsEl = document.getElementById('proxy_fields');
+            function syncProxyFieldsState() {
+                if (proxyEnabledCb && proxyFieldsEl) {
+                    proxyFieldsEl.classList.toggle('disabled', !proxyEnabledCb.checked);
+                }
+            }
+            syncProxyFieldsState();
+            if (proxyEnabledCb) {
+                proxyEnabledCb.addEventListener('change', () => {
+                    syncProxyFieldsState();
+                    autoSave();
+                });
+            }
+
+            const proxyTypeEl = document.getElementById('proxy_type');
+            if (proxyTypeEl) {
+                proxyTypeEl.addEventListener('change', autoSave);
+            }
+
+            const proxyInputs = document.querySelectorAll('#proxy_host, #proxy_port, #proxy_username, #proxy_password');
+            proxyInputs.forEach(inp => {
+                inp.addEventListener('blur', autoSave);
+                inp.addEventListener('change', autoSave);
+            });
 
             const autoFocusCb = document.getElementById('auto_focus_keyboard');
             const promptLaunchCb = document.getElementById('prompt_on_launch');

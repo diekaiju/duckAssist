@@ -33,6 +33,9 @@ import android.widget.EditText;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import androidx.core.content.FileProvider;
+import androidx.webkit.ProxyConfig;
+import androidx.webkit.ProxyController;
+import androidx.webkit.WebViewFeature;
 import android.content.ContentValues;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -95,6 +98,50 @@ public class MainActivity extends Activity {
     private boolean isImageZoomActive = false;
     private boolean isPinchTextZoomEnabled = true;
     private boolean hasInjectedProgressJs = false;
+
+    private void applyProxySettings() {
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        boolean enabled = prefs.getBoolean("proxy_enabled", false);
+        String type = prefs.getString("proxy_type", "socks5");
+        String host = prefs.getString("proxy_host", "").trim();
+        int port = prefs.getInt("proxy_port", 1080);
+        String username = prefs.getString("proxy_username", "");
+        String password = prefs.getString("proxy_password", "");
+
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            if (enabled && !host.isEmpty()) {
+                Log.w(TAG, "WebView PROXY_OVERRIDE is not supported on this device");
+            }
+            LocalProxyBridge.getInstance().stop();
+            return;
+        }
+
+        if (!enabled || host.isEmpty() || port <= 0 || port > 65535) {
+            LocalProxyBridge.getInstance().stop();
+            ProxyController.getInstance().clearProxyOverride(
+                    Runnable::run,
+                    () -> Log.d(TAG, "Proxy override cleared")
+            );
+            return;
+        }
+
+        int localPort = LocalProxyBridge.getInstance().startOrUpdate(type, host, port, username, password);
+        if (localPort > 0) {
+            ProxyConfig config = new ProxyConfig.Builder()
+                    .addProxyRule("http://127.0.0.1:" + localPort)
+                    .build();
+            ProxyController.getInstance().setProxyOverride(
+                    config,
+                    Runnable::run,
+                    () -> Log.d(TAG, "Proxy override active via local bridge port " + localPort)
+            );
+        } else {
+            ProxyController.getInstance().clearProxyOverride(
+                    Runnable::run,
+                    () -> Log.w(TAG, "Failed to start local proxy bridge; cleared proxy override")
+            );
+        }
+    }
 
     private void safeEvaluateJavascript(WebView view, String script) {
         if (isSafeMode || view == null || script == null) return;
@@ -1000,6 +1047,8 @@ public class MainActivity extends Activity {
         currentZoomLevel = (float) savedZoom;
         webSettings.setTextZoom(isPinchTextZoomEnabled ? savedZoom : 100);
 
+        applyProxySettings();
+
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(chatWebView, false);
@@ -1257,6 +1306,12 @@ public class MainActivity extends Activity {
                         obj.put("prompt_on_launch", prefs.getBoolean("prompt_on_launch", false));
                         obj.put("ask_duck_suffix", prefs.getString("ask_duck_suffix", ""));
                         obj.put("shared_doc_suffix", prefs.getString("shared_doc_suffix", ""));
+                        obj.put("proxy_enabled", prefs.getBoolean("proxy_enabled", false));
+                        obj.put("proxy_type", prefs.getString("proxy_type", "socks5"));
+                        obj.put("proxy_host", prefs.getString("proxy_host", ""));
+                        obj.put("proxy_port", prefs.getInt("proxy_port", 1080));
+                        obj.put("proxy_username", prefs.getString("proxy_username", ""));
+                        obj.put("proxy_password", prefs.getString("proxy_password", ""));
                     } catch (Exception e) {
                         Log.e(TAG, "Error generating settings JSON", e);
                     }
@@ -1278,6 +1333,31 @@ public class MainActivity extends Activity {
                     boolean oldPinchTextZoom = prefs.getBoolean("pinch_text_zoom", true);
                     boolean newPinchTextZoom = obj.optBoolean("pinch_text_zoom", true);
                     isPinchTextZoomEnabled = newPinchTextZoom;
+
+                    boolean oldProxyEnabled = prefs.getBoolean("proxy_enabled", false);
+                    String oldProxyType = prefs.getString("proxy_type", "socks5");
+                    String oldProxyHost = prefs.getString("proxy_host", "");
+                    int oldProxyPort = prefs.getInt("proxy_port", 1080);
+                    String oldProxyUser = prefs.getString("proxy_username", "");
+                    String oldProxyPass = prefs.getString("proxy_password", "");
+
+                    boolean newProxyEnabled = obj.optBoolean("proxy_enabled", false);
+                    String newProxyType = obj.optString("proxy_type", "socks5");
+                    String newProxyHost = obj.optString("proxy_host", "").trim();
+                    int newProxyPort = obj.optInt("proxy_port", 1080);
+                    if (newProxyPort <= 0 || newProxyPort > 65535) {
+                        newProxyPort = 1080;
+                    }
+                    String newProxyUser = obj.optString("proxy_username", "");
+                    String newProxyPass = obj.optString("proxy_password", "");
+
+                    boolean proxyChanged = newProxyEnabled != oldProxyEnabled
+                            || !newProxyType.equals(oldProxyType)
+                            || !newProxyHost.equals(oldProxyHost)
+                            || newProxyPort != oldProxyPort
+                            || !newProxyUser.equals(oldProxyUser)
+                            || !newProxyPass.equals(oldProxyPass);
+
                     prefs.edit()
                          .putBoolean("use_drawer_assistant", obj.optBoolean("use_drawer_assistant", true))
                          .putBoolean("show_on_lock_screen", obj.optBoolean("show_on_lock_screen", false))
@@ -1291,7 +1371,16 @@ public class MainActivity extends Activity {
                          .putBoolean("prompt_on_launch", promptLaunch)
                          .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
                          .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
+                         .putBoolean("proxy_enabled", newProxyEnabled)
+                         .putString("proxy_type", newProxyType)
+                         .putString("proxy_host", newProxyHost)
+                         .putInt("proxy_port", newProxyPort)
+                         .putString("proxy_username", newProxyUser)
+                         .putString("proxy_password", newProxyPass)
                          .apply();
+                    if (proxyChanged) {
+                        runOnUiThread(MainActivity.this::applyProxySettings);
+                    }
                     if (chatWebView != null && (newRtl != oldRtl || newPinchTextZoom != oldPinchTextZoom)) {
                         runOnUiThread(() -> {
                             if (newRtl != oldRtl) {
