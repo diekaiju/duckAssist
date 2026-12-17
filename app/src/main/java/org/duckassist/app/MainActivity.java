@@ -99,6 +99,7 @@ public class MainActivity extends Activity {
     private static boolean isSafeMode = false;
     private boolean isImageZoomActive = false;
     private boolean isPinchTextZoomEnabled = true;
+    private boolean isSwipeSidebarEnabled = true;
     private boolean hasInjectedProgressJs = false;
 
     private void applyProxySettings() {
@@ -625,6 +626,43 @@ public class MainActivity extends Activity {
             "    });" +
             "})();";
 
+    private final String ENABLE_BROWSER_ZOOM_JS = "(function() {" +
+            "    var meta = document.querySelector('meta[name=\"viewport\"]');" +
+            "    if (!meta && document.head) {" +
+            "        meta = document.createElement('meta');" +
+            "        meta.name = 'viewport';" +
+            "        document.head.appendChild(meta);" +
+            "    }" +
+            "    if (meta) {" +
+            "        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes');" +
+            "    }" +
+            "    if (document.documentElement) {" +
+            "        document.documentElement.style.touchAction = 'pan-x pan-y pinch-zoom';" +
+            "    }" +
+            "})();";
+
+    private final String OPEN_SIDEBAR_JS = "(function() {" +
+            "    var sidebarPath = document.querySelector('path[d*=\"M9.41 10.125a.625.625 0 1 1 0 1.25H1.624\"]');" +
+            "    var sidebarBtn = sidebarPath ? sidebarPath.closest('button, [role=\"button\"]') : null;" +
+            "    if (!sidebarBtn) {" +
+            "        sidebarBtn = document.querySelector('button[aria-label*=\"sidebar\"], button[aria-label*=\"Sidebar\"]');" +
+            "    }" +
+            "    if (sidebarBtn && sidebarBtn.offsetParent !== null) {" +
+            "        sidebarBtn.click();" +
+            "    }" +
+            "})();";
+
+    private final String CLOSE_SIDEBAR_JS = "(function() {" +
+            "    var closePath = document.querySelector('path[d*=\"M10.817 1.183c.244.244.244.64\"]');" +
+            "    var closeBtn = closePath ? closePath.closest('button, [role=\"button\"]') : null;" +
+            "    if (!closeBtn) {" +
+            "        closeBtn = document.querySelector('button[aria-label*=\"Close sidebar\"], button[aria-label*=\"close sidebar\"]');" +
+            "    }" +
+            "    if (closeBtn && closeBtn.offsetParent !== null) {" +
+            "        closeBtn.click();" +
+            "    }" +
+            "})();";
+
     private final String VOICE_JS = "(function() {" +
             "  window.isVoiceChatActive = true;" +
             "  console.log('Voice Chat Trigger Started');" +
@@ -1129,6 +1167,7 @@ public class MainActivity extends Activity {
             }
         });
         isPinchTextZoomEnabled = prefs.getBoolean("pinch_text_zoom", true);
+        isSwipeSidebarEnabled = prefs.getBoolean("swipe_sidebar", true);
         int savedZoom = prefs.getInt("text_zoom", 100);
         currentZoomLevel = (float) savedZoom;
         webSettings.setTextZoom(isPinchTextZoomEnabled ? savedZoom : 100);
@@ -1200,28 +1239,78 @@ public class MainActivity extends Activity {
 
         ScaleGestureDetector scaleGestureDetector = new ScaleGestureDetector(this,
                 new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    private int lastAppliedZoom = Math.round(currentZoomLevel);
+                    private long lastApplyTimeMs = 0L;
+
+                    @Override
+                    public boolean onScaleBegin(ScaleGestureDetector detector) {
+                        lastAppliedZoom = Math.round(currentZoomLevel);
+                        lastApplyTimeMs = 0L;
+                        return true;
+                    }
+
                     @Override
                     public boolean onScale(ScaleGestureDetector detector) {
                         float scale = detector.getScaleFactor();
-                        currentZoomLevel = currentZoomLevel * scale;
-                        // Clamp text zoom between 50% and 300%
-                        currentZoomLevel = Math.max(50f, Math.min(currentZoomLevel, 300f));
+                        currentZoomLevel = Math.max(50f, Math.min(currentZoomLevel * scale, 300f));
                         int newZoom = Math.round(currentZoomLevel);
-                        chatWebView.getSettings().setTextZoom(newZoom);
-
-                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-                        prefs.edit().putInt("text_zoom", newZoom).apply();
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (Math.abs(newZoom - lastAppliedZoom) >= 4 && (now - lastApplyTimeMs) >= 80L) {
+                            lastAppliedZoom = newZoom;
+                            lastApplyTimeMs = now;
+                            chatWebView.getSettings().setTextZoom(newZoom);
+                        }
                         return true;
+                    }
+
+                    @Override
+                    public void onScaleEnd(ScaleGestureDetector detector) {
+                        int finalZoom = Math.round(currentZoomLevel);
+                        if (finalZoom != lastAppliedZoom) {
+                            lastAppliedZoom = finalZoom;
+                            chatWebView.getSettings().setTextZoom(finalZoom);
+                        }
+                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                        prefs.edit().putInt("text_zoom", finalZoom).apply();
                     }
                 });
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             scaleGestureDetector.setQuickScaleEnabled(false);
         }
 
+        final float swipeThresholdPx = 72f * getResources().getDisplayMetrics().density;
+        final float maxSwipeVerticalPx = 100f * getResources().getDisplayMetrics().density;
         chatWebView.setOnTouchListener(new View.OnTouchListener() {
+            private float downX = 0f;
+            private float downY = 0f;
+            private boolean multiTouchSeen = false;
+
             @SuppressLint("ClickableViewAccessibility")
             @Override
             public boolean onTouch(View v, MotionEvent event) {
+                if (event.getPointerCount() > 1) {
+                    multiTouchSeen = true;
+                }
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getX();
+                        downY = event.getY();
+                        multiTouchSeen = false;
+                        break;
+                    case MotionEvent.ACTION_UP:
+                        if (isSwipeSidebarEnabled && !multiTouchSeen && !scaleGestureDetector.isInProgress()) {
+                            float dx = event.getX() - downX;
+                            float dy = Math.abs(event.getY() - downY);
+                            if (Math.abs(dx) > swipeThresholdPx && Math.abs(dx) > dy * 1.8f && dy < maxSwipeVerticalPx) {
+                                String currentUrl = chatWebView.getUrl();
+                                if (currentUrl != null && (currentUrl.startsWith("https://duck.ai")
+                                        || currentUrl.startsWith("https://duckduckgo.com"))) {
+                                    safeEvaluateJavascript(chatWebView, dx > 0 ? OPEN_SIDEBAR_JS : CLOSE_SIDEBAR_JS);
+                                }
+                            }
+                        }
+                        break;
+                }
                 if (!isPinchTextZoomEnabled || isImageZoomActive) {
                     return false;
                 }
@@ -1431,6 +1520,7 @@ public class MainActivity extends Activity {
                         obj.put("rtl_resolver", prefs.getBoolean("rtl_resolver", false));
                         obj.put("use_new_upload", prefs.getBoolean("use_new_upload", true));
                         obj.put("pinch_text_zoom", prefs.getBoolean("pinch_text_zoom", true));
+                        obj.put("swipe_sidebar", prefs.getBoolean("swipe_sidebar", true));
                         obj.put("prompt_on_launch", prefs.getBoolean("prompt_on_launch", false));
                         obj.put("ask_duck_suffix", prefs.getString("ask_duck_suffix", ""));
                         obj.put("shared_doc_suffix", prefs.getString("shared_doc_suffix", ""));
@@ -1463,6 +1553,8 @@ public class MainActivity extends Activity {
                     boolean oldPinchTextZoom = prefs.getBoolean("pinch_text_zoom", true);
                     boolean newPinchTextZoom = obj.optBoolean("pinch_text_zoom", true);
                     isPinchTextZoomEnabled = newPinchTextZoom;
+                    boolean newSwipeSidebar = obj.optBoolean("swipe_sidebar", true);
+                    isSwipeSidebarEnabled = newSwipeSidebar;
                     boolean oldExpBlob = prefs.getBoolean("experimental_blob_capture", false);
                     boolean newExpBlob = obj.optBoolean("experimental_blob_capture", false);
 
@@ -1500,6 +1592,7 @@ public class MainActivity extends Activity {
                             .putBoolean("rtl_resolver", newRtl)
                             .putBoolean("use_new_upload", obj.optBoolean("use_new_upload", true))
                             .putBoolean("pinch_text_zoom", newPinchTextZoom)
+                            .putBoolean("swipe_sidebar", newSwipeSidebar)
                             .putBoolean("prompt_on_launch", promptLaunch)
                             .putString("ask_duck_suffix", obj.optString("ask_duck_suffix", ""))
                             .putString("shared_doc_suffix", obj.optString("shared_doc_suffix", ""))
@@ -1534,6 +1627,7 @@ public class MainActivity extends Activity {
                                     chatWebView.getSettings().setTextZoom(savedZoom);
                                 } else {
                                     chatWebView.getSettings().setTextZoom(100);
+                                    safeEvaluateJavascript(chatWebView, ENABLE_BROWSER_ZOOM_JS);
                                 }
                             }
                         });
@@ -1581,6 +1675,11 @@ public class MainActivity extends Activity {
                         }
                         fetchChatsAndShowViewer();
                     });
+                }
+
+                @JavascriptInterface
+                public void exportAllChats(String format) {
+                    exportAllSavedChats(format);
                 }
 
                 @JavascriptInterface
@@ -1817,8 +1916,18 @@ public class MainActivity extends Activity {
                 }
 
                 @JavascriptInterface
-                public void exportAllChats(String format) {
-                    exportAllSavedChats(format);
+                public void openSettings() {
+                    runOnUiThread(() -> {
+                        if (chatsViewerDialog != null) {
+                            chatsViewerDialog.dismiss();
+                        }
+                        showSettingsDialog();
+                    });
+                }
+
+                @JavascriptInterface
+                public void exportSingleChatMarkdown(String filename, String markdown) {
+                    exportSingleSavedChat(filename, markdown);
                 }
 
                 @JavascriptInterface
@@ -1862,10 +1971,209 @@ public class MainActivity extends Activity {
         });
     }
 
+    private Uri saveBytesToDownloads(String filename, String mimetype, byte[] bytes) throws java.io.IOException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, mimetype);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + File.separator + "duck.ai");
+            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    out.write(bytes);
+                }
+            }
+            return uri;
+        } else {
+            File dir = new File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "duck.ai");
+            if (!dir.exists()) dir.mkdirs();
+            File file = new File(dir, filename);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(bytes);
+            }
+            MediaScannerConnection.scanFile(MainActivity.this,
+                    new String[] { file.getAbsolutePath() }, new String[] { mimetype }, null);
+            return Uri.fromFile(file);
+        }
+    }
+
+    private void exportSingleSavedChat(String desiredFilename, String markdown) {
+        if (markdown == null || markdown.isEmpty()) return;
+        if (!checkDownloadPermissions()) {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "Storage permission required to export chat", Toast.LENGTH_SHORT).show());
+            return;
+        }
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                String filename = resolveUniqueDownloadFilename(desiredFilename);
+                byte[] bytes = markdown.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                Uri finalUri = saveBytesToDownloads(filename, "text/markdown", bytes);
+                runOnUiThread(() -> {
+                    if (finalUri != null) {
+                        Toast.makeText(MainActivity.this,
+                                "Saved to Downloads/duck.ai/" + filename,
+                                Toast.LENGTH_SHORT).show();
+                        showDownloadNotification(filename, "text/markdown", finalUri);
+                    }
+                });
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to export single chat", t);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Export failed: " + t.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private java.util.List<org.json.JSONObject> extractCleanChatsFromDump(String cachedJson) throws org.json.JSONException {
+        java.util.Map<String, org.json.JSONObject> byId = new java.util.LinkedHashMap<>();
+        org.json.JSONObject root = new org.json.JSONObject(cachedJson);
+        org.json.JSONObject idb = root.optJSONObject("indexedDB");
+        if (idb != null) {
+            java.util.Iterator<String> dbNames = idb.keys();
+            while (dbNames.hasNext()) {
+                org.json.JSONObject stores = idb.optJSONObject(dbNames.next());
+                if (stores == null) continue;
+                java.util.Iterator<String> storeNames = stores.keys();
+                while (storeNames.hasNext()) {
+                    String sName = storeNames.next();
+                    if ("chat-images".equals(sName)) continue;
+                    org.json.JSONArray items = stores.optJSONArray(sName);
+                    if (items == null) continue;
+                    for (int i = 0; i < items.length(); i++) {
+                        org.json.JSONObject raw = items.optJSONObject(i);
+                        if (raw == null) continue;
+                        org.json.JSONObject chat = raw;
+                        org.json.JSONArray msgs = chat.optJSONArray("messages");
+                        if (msgs == null && chat.optJSONObject("value") != null) {
+                            chat = chat.optJSONObject("value");
+                            msgs = chat.optJSONArray("messages");
+                        }
+                        if (msgs == null) continue;
+
+                        String id = chat.optString("chatId",
+                                chat.optString("uuid", chat.optString("id", chat.optString("key", "chat_" + byId.size()))));
+                        org.json.JSONObject clean = new org.json.JSONObject();
+                        clean.put("id", id);
+                        clean.put("title", chat.optString("title", "Untitled Chat").replaceAll("[\\r\\n]+", " ").trim());
+                        clean.put("model", chat.optString("model", "Duck.ai Model"));
+                        Object createdAt = chat.has("lastModified") ? chat.opt("lastModified")
+                                : (chat.has("updatedAt") ? chat.opt("updatedAt") : chat.opt("createdAt"));
+                        if (createdAt != null) clean.put("createdAt", createdAt);
+                        clean.put("messages", msgs);
+                        byId.put(id, clean);
+                    }
+                }
+            }
+        }
+        return new java.util.ArrayList<>(byId.values());
+    }
+
+    private String extractPartsText(org.json.JSONArray parts) {
+        if (parts == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length(); i++) {
+            Object item = parts.opt(i);
+            if (item == null || item == org.json.JSONObject.NULL) continue;
+            String piece = "";
+            if (item instanceof String) {
+                piece = (String) item;
+            } else if (item instanceof org.json.JSONObject) {
+                org.json.JSONObject p = (org.json.JSONObject) item;
+                String type = p.optString("type", "");
+                if ("file".equals(type) || "document".equals(type) || "attachment".equals(type)
+                        || p.has("fileName") || p.has("file")) {
+                    String fName = p.optString("fileName", p.optString("name",
+                            p.optJSONObject("file") != null ? p.optJSONObject("file").optString("name", "Document")
+                                    : p.optString("title", "Document")));
+                    piece = p.optString("text", p.optString("content", "📎 [Attached: " + fName + "]"));
+                } else {
+                    piece = p.optString("text", p.optString("content", p.optString("value", p.optString("delta", ""))));
+                }
+            }
+            if (!piece.isEmpty()) {
+                if (sb.length() > 0) sb.append("\n");
+                sb.append(piece);
+            }
+        }
+        return sb.toString();
+    }
+
+    private String extractMessageTextForExport(org.json.JSONObject msg) {
+        if (msg == null) return "";
+        String partsText = extractPartsText(msg.optJSONArray("parts"));
+        if (!partsText.isEmpty()) return partsText;
+
+        String[] keys = new String[] { "content", "message", "text", "body", "value", "prompt", "response", "reply", "answer", "query" };
+        for (String key : keys) {
+            if (!msg.has(key) || msg.isNull(key)) continue;
+            Object val = msg.opt(key);
+            if (val instanceof String) {
+                String s = (String) val;
+                if (!s.isEmpty()) return s;
+            } else if (val instanceof org.json.JSONObject) {
+                org.json.JSONObject obj = (org.json.JSONObject) val;
+                String nestedParts = extractPartsText(obj.optJSONArray("parts"));
+                if (!nestedParts.isEmpty()) return nestedParts;
+                String nested = obj.optString("text", obj.optString("content", obj.optString("message", obj.optString("value", ""))));
+                if (!nested.isEmpty()) return nested;
+                if (obj.has("fileName")) return "📎 [Attached: " + obj.optString("fileName") + "]";
+            } else if (val instanceof org.json.JSONArray) {
+                String arrText = extractPartsText((org.json.JSONArray) val);
+                if (!arrText.isEmpty()) return arrText;
+            }
+        }
+        return "";
+    }
+
+    private boolean isUserRoleForExport(org.json.JSONObject msg) {
+        if (msg == null) return false;
+        String raw = msg.optString("role", msg.optString("sender", msg.optString("type", ""))).toLowerCase(Locale.US);
+        return "user".equals(raw) || "human".equals(raw) || "client".equals(raw) || "me".equals(raw);
+    }
+
+    private String normalizeMarkdownMath(String text) {
+        if (text == null || text.isEmpty()) return "";
+        java.util.regex.Pattern codePattern = java.util.regex.Pattern.compile("(```[\\s\\S]*?```|`[^`\\n]+`)");
+        java.util.regex.Matcher matcher = codePattern.matcher(text);
+        StringBuilder out = new StringBuilder();
+        int last = 0;
+        while (matcher.find()) {
+            out.append(convertLatexDelimiters(text.substring(last, matcher.start())));
+            out.append(matcher.group());
+            last = matcher.end();
+        }
+        out.append(convertLatexDelimiters(text.substring(last)));
+        return out.toString();
+    }
+
+    private String convertLatexDelimiters(String segment) {
+        if (segment.isEmpty()) return segment;
+        segment = segment.replaceAll("\\\\\\[([\\s\\S]*?)\\\\\\]", "\n\\$\\$\n$1\n\\$\\$\n");
+        segment = segment.replaceAll("\\\\\\(([\\s\\S]*?)\\\\\\)", "\\$$1\\$");
+        return segment;
+    }
+
+    private String formatExportDate(String rawDate) {
+        if (rawDate == null || rawDate.isEmpty()) return "";
+        try {
+            long ts = Long.parseLong(rawDate);
+            if (ts > 0) {
+                if (ts < 100000000000L) ts *= 1000L;
+                return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(ts));
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        return rawDate;
+    }
+
     private void exportAllSavedChats(String format) {
-        final boolean isMarkdown = "md".equalsIgnoreCase(format) || "markdown".equalsIgnoreCase(format);
-        final String ext = isMarkdown ? ".md" : ".json";
-        final String mimetype = isMarkdown ? "text/markdown" : "application/json";
+        final boolean isZip = "zip".equalsIgnoreCase(format) || "md".equalsIgnoreCase(format) || "markdown".equalsIgnoreCase(format);
+        final String ext = isZip ? ".zip" : ".json";
+        final String mimetype = isZip ? "application/zip" : "application/json";
         final String timestamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(new Date());
         final String desiredName = "duckassist_chats_" + timestamp + ext;
 
@@ -1886,96 +2194,70 @@ public class MainActivity extends Activity {
                     return;
                 }
 
-                String content;
-                int count = 0;
-                if (isMarkdown) {
-                    StringBuilder md = new StringBuilder("# duckAssist Saved Chats Export\n\n");
-                    org.json.JSONObject root = new org.json.JSONObject(cachedJson);
-                    org.json.JSONObject idb = root.optJSONObject("indexedDB");
-                    if (idb != null) {
-                        java.util.Iterator<String> dbNames = idb.keys();
-                        while (dbNames.hasNext()) {
-                            org.json.JSONObject stores = idb.optJSONObject(dbNames.next());
-                            if (stores == null) continue;
-                            java.util.Iterator<String> storeNames = stores.keys();
-                            while (storeNames.hasNext()) {
-                                String sName = storeNames.next();
-                                if ("chat-images".equals(sName)) continue;
-                                org.json.JSONArray items = stores.optJSONArray(sName);
-                                if (items == null) continue;
-                                for (int i = 0; i < items.length(); i++) {
-                                    org.json.JSONObject chat = items.optJSONObject(i);
-                                    if (chat == null) continue;
-                                    org.json.JSONArray msgs = chat.optJSONArray("messages");
-                                    if (msgs == null && chat.optJSONObject("value") != null) {
-                                        chat = chat.optJSONObject("value");
-                                        msgs = chat.optJSONArray("messages");
-                                    }
-                                    if (msgs == null) continue;
-                                    String title = chat.optString("title", "Untitled Chat").replaceAll("[\\r\\n]+", " ").trim();
-                                    String model = chat.optString("model", "Duck.ai Model");
-                                    md.append("## ").append(title).append("\n*Model: ").append(model).append("*\n\n");
-                                    for (int m = 0; m < msgs.length(); m++) {
-                                        org.json.JSONObject msg = msgs.optJSONObject(m);
-                                        if (msg == null) continue;
-                                        String role = msg.optString("role", "user");
-                                        String label = "user".equalsIgnoreCase(role) ? "**User:**" : "**Assistant:**";
-                                        String txt = msg.optString("content", msg.optString("message", msg.optString("text", "")));
-                                        md.append(label).append("\n\n").append(txt).append("\n\n");
-                                    }
-                                    md.append("---\n\n");
-                                    count++;
-                                }
-                            }
-                        }
-                    }
-                    content = md.toString();
-                } else {
-                    content = cachedJson;
-                    count = 1;
-                }
-
-                if (count == 0) {
+                java.util.List<org.json.JSONObject> chats = extractCleanChatsFromDump(cachedJson);
+                if (chats.isEmpty()) {
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "No saved chats to export", Toast.LENGTH_SHORT).show());
                     return;
                 }
 
-                String filename = resolveUniqueDownloadFilename(desiredName);
-                Uri fileUri = null;
-                byte[] bytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                byte[] bytes;
+                if (isZip) {
+                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                    java.util.Set<String> usedNames = new java.util.HashSet<>();
+                    try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+                        for (int idx = 0; idx < chats.size(); idx++) {
+                            org.json.JSONObject chat = chats.get(idx);
+                            String title = chat.optString("title", "Untitled Chat");
+                            String model = chat.optString("model", "Duck.ai Model");
+                            String createdAt = formatExportDate(chat.optString("createdAt", ""));
+                            StringBuilder md = new StringBuilder();
+                            md.append("# ").append(title).append("\n");
+                            md.append("*Model: ").append(model);
+                            if (!createdAt.isEmpty()) md.append(" • ").append(createdAt);
+                            md.append("*\n\n");
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimetype);
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                            Environment.DIRECTORY_DOWNLOADS + File.separator + "duck.ai");
-                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                            out.write(bytes);
-                            fileUri = uri;
+                            org.json.JSONArray msgs = chat.optJSONArray("messages");
+                            if (msgs != null) {
+                                for (int m = 0; m < msgs.length(); m++) {
+                                    org.json.JSONObject msg = msgs.optJSONObject(m);
+                                    if (msg == null) continue;
+                                    String label = isUserRoleForExport(msg) ? "**User:**" : "**Assistant:**";
+                                    String txt = normalizeMarkdownMath(extractMessageTextForExport(msg));
+                                    if (!txt.isEmpty()) {
+                                        md.append(label).append("\n\n").append(txt).append("\n\n");
+                                    }
+                                }
+                            }
+
+                            String baseName = title.replaceAll("[^a-zA-Z0-9._-]+", "_").replaceAll("^_+|_+$", "");
+                            if (baseName.isEmpty()) baseName = "chat_" + (idx + 1);
+                            if (baseName.length() > 60) baseName = baseName.substring(0, 60);
+                            String entryName = baseName + ".md";
+                            int dup = 1;
+                            while (!usedNames.add(entryName.toLowerCase(Locale.US))) {
+                                entryName = baseName + "_" + (++dup) + ".md";
+                            }
+                            zos.putNextEntry(new java.util.zip.ZipEntry(entryName));
+                            zos.write(md.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            zos.closeEntry();
                         }
                     }
+                    bytes = baos.toByteArray();
                 } else {
-                    File dir = new File(
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                            "duck.ai");
-                    if (!dir.exists()) dir.mkdirs();
-                    File file = new File(dir, filename);
-                    try (FileOutputStream out = new FileOutputStream(file)) {
-                        out.write(bytes);
-                        fileUri = Uri.fromFile(file);
-                    }
-                    MediaScannerConnection.scanFile(MainActivity.this,
-                            new String[] { file.getAbsolutePath() }, new String[] { mimetype }, null);
+                    org.json.JSONObject exportObj = new org.json.JSONObject();
+                    exportObj.put("exportedAt", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(new Date()));
+                    exportObj.put("count", chats.size());
+                    exportObj.put("chats", new org.json.JSONArray(chats));
+                    bytes = exportObj.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 }
 
-                final Uri finalUri = fileUri;
+                String filename = resolveUniqueDownloadFilename(desiredName);
+                Uri finalUri = saveBytesToDownloads(filename, mimetype, bytes);
+                final int count = chats.size();
                 runOnUiThread(() -> {
                     if (finalUri != null) {
                         Toast.makeText(MainActivity.this,
-                                "Exported chats to Downloads/duck.ai/" + filename,
+                                "Exported " + count + " chats to Downloads/duck.ai/" + filename,
                                 Toast.LENGTH_LONG).show();
                         showDownloadNotification(filename, mimetype, finalUri);
                     }
@@ -3549,6 +3831,9 @@ public class MainActivity extends Activity {
             safeEvaluateJavascript(view, CLIPBOARD_JS);
             safeEvaluateJavascript(view, AUTOCORRECT_JS);
             safeEvaluateJavascript(view, IMAGE_ZOOM_MONITOR_JS);
+            if (!prefs.getBoolean("pinch_text_zoom", true)) {
+                safeEvaluateJavascript(view, ENABLE_BROWSER_ZOOM_JS);
+            }
             if (prefs.getBoolean("rtl_resolver", false)) {
                 safeEvaluateJavascript(view, RTL_RESOLVER_JS);
             }

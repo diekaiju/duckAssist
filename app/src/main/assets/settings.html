@@ -286,6 +286,85 @@
             vertical-align: middle;
         }
 
+        .search-wrapper {
+            margin-bottom: 14px;
+        }
+
+        .search-wrapper input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 13.5px;
+        }
+
+        .submenu-card {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            background-color: var(--input-bg);
+        }
+
+        .submenu-header {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-primary);
+        }
+
+        .submenu-header-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .submenu-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .submenu-subtitle {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .submenu-chevron {
+            width: 18px;
+            height: 18px;
+            color: var(--text-secondary);
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .submenu-card.open .submenu-chevron {
+            transform: rotate(180deg);
+        }
+
+        .submenu-body {
+            display: none;
+            padding: 0 14px 8px 14px;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .submenu-card.open .submenu-body {
+            display: block;
+        }
+
+        .submenu-body .setting-row:last-child {
+            border-bottom: none;
+        }
+
         /* Action button styles */
         .action-btn {
             background-color: var(--accent-color);
@@ -326,229 +405,307 @@
             </button>
         </header>
 
+        <div class="search-wrapper">
+            <input type="text" id="settingsSearch" placeholder="Search settings..." oninput="filterSettings()">
+        </div>
+
         <form id="settingsForm" onsubmit="event.preventDefault();">
-            <div class="section-title">General</div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Bottom Drawer (Assistant)</div>
-                    <div class="setting-desc">Use bottom drawer panel for Assistant triggers</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="use_drawer_assistant">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Show Assistant on Lock Screen</div>
-                    <div class="setting-desc">Open the Assistant drawer over the lock screen. When off, you will be prompted to unlock first.</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="show_on_lock_screen">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Bottom Drawer (Shared Intents)</div>
-                    <div class="setting-desc">Use bottom drawer panel for Shared Text & Documents</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="use_drawer_shared">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Auto Voice Assistant</div>
-                    <div class="setting-desc">Automatically trigger voice chat when Assistant starts</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="trigger_voice_assistant">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Continue Last Chat (Shared Intents & Files)</div>
-                    <div class="setting-desc">Automatically resume the last active chat session when sharing text, links, or files/documents to the app</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="continue_last_chat">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Auto Focus & Open Keyboard</div>
-                    <div class="setting-desc">Automatically focus the chat input box and open the keyboard when app opens</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="auto_focus_keyboard">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">RTL Text Direction (ai-rtl-resolver)</div>
-                    <div class="setting-desc">Automatically detect and align Persian, Arabic, and Urdu text right-to-left in Duck.ai</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="rtl_resolver">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">New Upload Mechanism</div>
-                    <div class="setting-desc">Enable offline document conversion and multi-page PDF splitting before upload. Turn off for normal upload.</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="use_new_upload">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Pinch to Zoom Text</div>
-                    <div class="setting-desc">Pinch to resize chat text. Turn off to use standard website pinch zoom.</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="pinch_text_zoom">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <!--
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Prompt Dialog on Launch</div>
-                    <div class="setting-desc">Open a prompt dialog when launching the app to immediately send queries with auto-prompt</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="prompt_on_launch">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            -->
-
-            <div class="section-title">Prompts Suffix</div>
-
-            <div class="input-group">
-                <label class="input-label" for="ask_duck_suffix">Ask duck.ai Suffix</label>
-                <textarea id="ask_duck_suffix" placeholder="Optional prompt suffix to append (e.g. Explain like I'm 5)"></textarea>
-            </div>
-
-            <div class="input-group">
-                <label class="input-label" for="shared_doc_suffix">Shared Document AI Suffix</label>
-                <textarea id="shared_doc_suffix" placeholder="Optional prompt suffix for shared files (e.g. Summarize this document)"></textarea>
-            </div>
-
-            <div class="section-title">Network &amp; Proxy</div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Enable Proxy</div>
-                    <div class="setting-desc">Route Duck.ai traffic through an HTTP, HTTPS, or SOCKS5(h) proxy</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="proxy_enabled">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <div id="proxy_fields" class="proxy-fields">
-                <div class="input-group">
-                    <label class="input-label" for="proxy_type">Proxy Type</label>
-                    <select id="proxy_type">
-                        <option value="socks5">SOCKS5 (SOCKS5h)</option>
-                        <option value="http">HTTP</option>
-                        <option value="https">HTTPS</option>
-                    </select>
-                </div>
-
-                <div class="proxy-grid">
-                    <div class="input-group" style="flex: 2;">
-                        <label class="input-label" for="proxy_host">Host</label>
-                        <input type="text" id="proxy_host" placeholder="127.0.0.1 or proxy.example.com">
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Assistant &amp; Drawer</span>
+                        <span class="submenu-subtitle">Bottom drawer, lock screen, auto voice</span>
                     </div>
-                    <div class="input-group" style="flex: 1;">
-                        <label class="input-label" for="proxy_port">Port</label>
-                        <input type="number" id="proxy_port" min="1" max="65535" placeholder="1080">
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Bottom Drawer (Assistant)</div>
+                            <div class="setting-desc">Use bottom drawer panel for Assistant triggers</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="use_drawer_assistant">
+                            <span class="slider"></span>
+                        </label>
                     </div>
-                </div>
 
-                <div class="proxy-grid">
-                    <div class="input-group" style="flex: 1;">
-                        <label class="input-label" for="proxy_username">Username (Optional)</label>
-                        <input type="text" id="proxy_username" placeholder="Username">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Show Assistant on Lock Screen</div>
+                            <div class="setting-desc">Open the Assistant drawer over the lock screen. When off, you will be prompted to unlock first.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="show_on_lock_screen">
+                            <span class="slider"></span>
+                        </label>
                     </div>
-                    <div class="input-group" style="flex: 1;">
-                        <label class="input-label" for="proxy_password">Password (Optional)</label>
-                        <input type="password" id="proxy_password" placeholder="Password">
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Bottom Drawer (Shared Intents)</div>
+                            <div class="setting-desc">Use bottom drawer panel for Shared Text &amp; Documents</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="use_drawer_shared">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Auto Voice Assistant</div>
+                            <div class="setting-desc">Automatically trigger voice chat when Assistant starts</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="trigger_voice_assistant">
+                            <span class="slider"></span>
+                        </label>
                     </div>
                 </div>
             </div>
 
-            <div class="section-title">Data & Privacy</div>
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Chat &amp; Gestures</span>
+                        <span class="submenu-subtitle">Resume chat, keyboard, RTL, zoom, sidebar, upload</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Continue Last Chat (Shared Intents &amp; Files)</div>
+                            <div class="setting-desc">Automatically resume the last active chat session when sharing text, links, or files/documents to the app</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="continue_last_chat">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
 
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Saved Chats Viewer</div>
-                    <div class="setting-desc">Browse and view all your saved chat conversations offline.</div>
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Auto Focus &amp; Open Keyboard</div>
+                            <div class="setting-desc">Automatically focus the chat input box and open the keyboard when app opens</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="auto_focus_keyboard">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">RTL Text Direction (ai-rtl-resolver)</div>
+                            <div class="setting-desc">Automatically detect and align Persian, Arabic, and Urdu text right-to-left in Duck.ai</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="rtl_resolver">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">New Upload Mechanism</div>
+                            <div class="setting-desc">Enable offline document conversion and multi-page PDF splitting before upload. Turn off for normal upload.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="use_new_upload">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Pinch to Zoom Text</div>
+                            <div class="setting-desc">Pinch to resize chat text. Turn off to use standard website pinch zoom.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="pinch_text_zoom">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Swipe to Open/Close Sidebar</div>
+                            <div class="setting-desc">Swipe left-to-right to open and right-to-left to close the Duck.ai sidebar.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="swipe_sidebar">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                 </div>
-                <button type="button" class="action-btn" onclick="openChatsViewer()">View</button>
             </div>
 
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Keep Deleted Chats</div>
-                    <div class="setting-desc">Keep chats in Saved Chats even after deleting them on Duck.ai. Turn off to delete them from Saved Chats too.</div>
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Prompts Suffix</span>
+                        <span class="submenu-subtitle">Default text appended to Ask duck.ai &amp; shared files</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="input-group">
+                        <label class="input-label" for="ask_duck_suffix">Ask duck.ai Suffix</label>
+                        <textarea id="ask_duck_suffix" placeholder="Optional prompt suffix to append (e.g. Explain like I'm 5)"></textarea>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="shared_doc_suffix">Shared Document AI Suffix</label>
+                        <textarea id="shared_doc_suffix" placeholder="Optional prompt suffix for shared files (e.g. Summarize this document)"></textarea>
+                    </div>
                 </div>
-                <label class="switch">
-                    <input type="checkbox" id="keep_deleted_chats">
-                    <span class="slider"></span>
-                </label>
             </div>
 
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Media &amp; Blob Capture <span class="badge-experimental">Experimental</span></div>
-                    <div class="setting-desc">Hook browser blobs and image stores for Saved Chats. When off, only normal text extraction is used.</div>
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Network &amp; Proxy</span>
+                        <span class="submenu-subtitle">HTTP, HTTPS, SOCKS5(h) proxy &amp; credentials</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Enable Proxy</div>
+                            <div class="setting-desc">Route Duck.ai traffic through an HTTP, HTTPS, or SOCKS5(h) proxy</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="proxy_enabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div id="proxy_fields" class="proxy-fields">
+                        <div class="input-group">
+                            <label class="input-label" for="proxy_type">Proxy Type</label>
+                            <select id="proxy_type">
+                                <option value="socks5">SOCKS5 (SOCKS5h)</option>
+                                <option value="http">HTTP</option>
+                                <option value="https">HTTPS</option>
+                            </select>
+                        </div>
+
+                        <div class="proxy-grid">
+                            <div class="input-group" style="flex: 2;">
+                                <label class="input-label" for="proxy_host">Host</label>
+                                <input type="text" id="proxy_host" placeholder="127.0.0.1 or proxy.example.com">
+                            </div>
+                            <div class="input-group" style="flex: 1;">
+                                <label class="input-label" for="proxy_port">Port</label>
+                                <input type="number" id="proxy_port" min="1" max="65535" placeholder="1080">
+                            </div>
+                        </div>
+
+                        <div class="proxy-grid">
+                            <div class="input-group" style="flex: 1;">
+                                <label class="input-label" for="proxy_username">Username (Optional)</label>
+                                <input type="text" id="proxy_username" placeholder="Username">
+                            </div>
+                            <div class="input-group" style="flex: 1;">
+                                <label class="input-label" for="proxy_password">Password (Optional)</label>
+                                <input type="password" id="proxy_password" placeholder="Password">
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <label class="switch">
-                    <input type="checkbox" id="experimental_blob_capture">
-                    <span class="slider"></span>
-                </label>
             </div>
 
-            <div class="section-title">Custom Scripts</div>
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Data &amp; Privacy</span>
+                        <span class="submenu-subtitle">Saved chats, export, deletion sync, blob capture</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Saved Chats Viewer</div>
+                            <div class="setting-desc">Browse and view all your saved chat conversations offline.</div>
+                        </div>
+                        <button type="button" class="action-btn" onclick="openChatsViewer()">View</button>
+                    </div>
 
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">User Scripts</div>
-                    <div class="setting-desc">Add, edit, enable or disable custom JavaScript & UserScripts for Duck.ai</div>
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Export All Chats</div>
+                            <div class="setting-desc">Save all conversations to Downloads/duck.ai/ as individual Markdown files (.zip) or clean JSON.</div>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="action-btn" style="padding:8px 12px;" onclick="exportAllChats('zip')">ZIP</button>
+                            <button type="button" class="action-btn" style="padding:8px 12px;" onclick="exportAllChats('json')">JSON</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Keep Deleted Chats</div>
+                            <div class="setting-desc">Keep chats in Saved Chats even after deleting them on Duck.ai. Turn off to delete them from Saved Chats too.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="keep_deleted_chats">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Media &amp; Blob Capture <span class="badge-experimental">Experimental</span></div>
+                            <div class="setting-desc">Hook browser blobs and image stores for Saved Chats. When off, only normal text extraction is used.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="experimental_blob_capture">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                 </div>
-                <button type="button" class="action-btn" onclick="openScriptsManager()">Scripts</button>
             </div>
 
-            <div class="section-title">Support & About</div>
-
-            <div class="setting-row">
-                <div class="setting-info">
-                    <div class="setting-label">Support Developer</div>
-                    <div class="setting-desc">Donate, view download statistics, and explore the project repository.</div>
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Custom Scripts</span>
+                        <span class="submenu-subtitle">Manage UserScripts for Duck.ai</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">User Scripts</div>
+                            <div class="setting-desc">Add, edit, enable or disable custom JavaScript &amp; UserScripts for Duck.ai</div>
+                        </div>
+                        <button type="button" class="action-btn" onclick="openScriptsManager()">Scripts</button>
+                    </div>
                 </div>
-                <button type="button" class="action-btn" onclick="openSupportPage()">Support</button>
+            </div>
+
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
+                        <span class="submenu-title">Support &amp; About</span>
+                        <span class="submenu-subtitle">Donate, stats, repository</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Support Developer</div>
+                            <div class="setting-desc">Donate, view download statistics, and explore the project repository.</div>
+                        </div>
+                        <button type="button" class="action-btn" onclick="openSupportPage()">Support</button>
+                    </div>
+                </div>
             </div>
         </form>
     </div>
@@ -594,6 +751,7 @@
                 rtl_resolver: document.getElementById('rtl_resolver') ? document.getElementById('rtl_resolver').checked : false,
                 use_new_upload: document.getElementById('use_new_upload') ? document.getElementById('use_new_upload').checked : true,
                 pinch_text_zoom: document.getElementById('pinch_text_zoom') ? document.getElementById('pinch_text_zoom').checked : true,
+                swipe_sidebar: document.getElementById('swipe_sidebar') ? document.getElementById('swipe_sidebar').checked : true,
                 prompt_on_launch: promptLaunchEl ? promptLaunchEl.checked : false,
                 ask_duck_suffix: document.getElementById('ask_duck_suffix').value,
                 shared_doc_suffix: document.getElementById('shared_doc_suffix').value,
@@ -635,6 +793,10 @@
                     const pinchTextZoomEl = document.getElementById('pinch_text_zoom');
                     if (pinchTextZoomEl) {
                         pinchTextZoomEl.checked = settings.pinch_text_zoom !== undefined ? settings.pinch_text_zoom : true;
+                    }
+                    const swipeSidebarEl = document.getElementById('swipe_sidebar');
+                    if (swipeSidebarEl) {
+                        swipeSidebarEl.checked = settings.swipe_sidebar !== undefined ? settings.swipe_sidebar : true;
                     }
                     const promptLaunchEl = document.getElementById('prompt_on_launch');
                     if (promptLaunchEl) {
@@ -752,6 +914,12 @@
             }
         }
 
+        function exportAllChats(format) {
+            if (typeof AndroidSettings !== 'undefined' && AndroidSettings.exportAllChats) {
+                AndroidSettings.exportAllChats(format);
+            }
+        }
+
         function openScriptsManager() {
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.openScriptsManager) {
                 AndroidSettings.openScriptsManager();
@@ -762,6 +930,50 @@
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.openSupportPage) {
                 AndroidSettings.openSupportPage();
             }
+        }
+
+        function toggleSubmenu(btn) {
+            const card = btn ? btn.closest('.submenu-card') : null;
+            if (card) {
+                card.classList.toggle('open');
+                card.dataset.userOpen = card.classList.contains('open') ? '1' : '0';
+            }
+        }
+
+        function filterSettings() {
+            const input = document.getElementById('settingsSearch');
+            const query = (input ? input.value : '').toLowerCase().trim();
+            const cards = document.querySelectorAll('#settingsForm .submenu-card');
+
+            cards.forEach(card => {
+                const body = card.querySelector('.submenu-body');
+                if (!body) return;
+                const items = Array.from(body.children);
+                if (!query) {
+                    card.style.display = '';
+                    items.forEach(item => { item.style.display = ''; });
+                    if (card.dataset.userOpen === '1') {
+                        card.classList.add('open');
+                    } else {
+                        card.classList.remove('open');
+                    }
+                    return;
+                }
+
+                const headerText = (card.querySelector('.submenu-header')?.innerText || '').toLowerCase();
+                let anyMatch = headerText.includes(query);
+                items.forEach(item => {
+                    const text = (item.innerText || item.textContent || '').toLowerCase();
+                    const matched = text.includes(query) || headerText.includes(query);
+                    item.style.display = matched ? '' : 'none';
+                    if (matched) anyMatch = true;
+                });
+
+                card.style.display = anyMatch ? '' : 'none';
+                if (anyMatch) {
+                    card.classList.add('open');
+                }
+            });
         }
     </script>
 </body>

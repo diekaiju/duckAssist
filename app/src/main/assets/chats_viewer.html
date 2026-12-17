@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Saved Chats</title>
+    <link rel="stylesheet" href="katex/katex.min.css">
+    <script src="katex/katex.min.js"></script>
     <style>
         :root {
             --bg-color: #111111;
@@ -483,19 +485,18 @@
             display: block;
             margin: 10px 0;
             padding: 8px 12px;
-            background-color: rgba(255, 255, 255, 0.05);
+            background-color: rgba(128, 128, 128, 0.08);
             border-left: 3px solid var(--accent-color);
             border-radius: 4px;
-            font-family: "KaTeX_Main", "Times New Roman", serif;
             font-size: 15px;
             overflow-x: auto;
+            color: var(--text-primary);
         }
 
         .math-inline {
-            font-family: "KaTeX_Main", "Times New Roman", serif;
             padding: 0 2px;
             font-size: 14.5px;
-            color: #e6edf3;
+            color: var(--text-primary);
         }
 
         .frac {
@@ -721,10 +722,12 @@
             </button>
             <h1 onclick="toggleDebug()" style="cursor: pointer;">Saved Chats</h1>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" class="action-btn" style="padding:6px 10px; font-size:12px;" onclick="exportAll('json')">Export JSON</button>
-            <button type="button" class="action-btn" style="padding:6px 10px; font-size:12px;" onclick="exportAll('md')">Export MD</button>
-        </div>
+        <button type="button" class="back-btn" onclick="openSettings()" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
     </header>
 
     <div class="container">
@@ -760,6 +763,13 @@
                     <div class="details-title" id="detailsTitle">Chat Details</div>
                     <div class="details-subtitle" id="detailsSubtitle">Model Info</div>
                 </div>
+                <button type="button" class="action-icon-btn" onclick="downloadCurrentChat()" aria-label="Download Chat" title="Download Chat (.md)" style="margin-right: 6px;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </button>
                 <button type="button" class="action-icon-btn" onclick="copyFullTranscript()" aria-label="Copy Full Transcript" title="Copy Full Transcript">
                     <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -832,55 +842,130 @@
             );
         }
 
-        function formatMath(text) {
+        function unescapeHTML(str) {
+            return str
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
+        }
+
+        function renderMathExpr(expr, displayMode) {
+            const raw = unescapeHTML(expr).trim();
+            if (typeof katex !== 'undefined' && katex.renderToString) {
+                try {
+                    const html = katex.renderToString(raw, {
+                        displayMode: displayMode,
+                        throwOnError: false,
+                        strict: false
+                    });
+                    return displayMode
+                        ? `<div class="math-block">${html}</div>`
+                        : `<span class="math-inline">${html}</span>`;
+                } catch (e) {
+                }
+            }
+            return displayMode
+                ? `<div class="math-block">${parseLaTeX(expr)}</div>`
+                : `<span class="math-inline">${parseLaTeX(expr)}</span>`;
+        }
+
+        function formatMath(text, mathPlaceholders) {
             if (!text) return "";
-            
+            const stash = (rendered) => {
+                if (!mathPlaceholders) return rendered;
+                const id = `MATHPLACEHOLDER${mathPlaceholders.length}`;
+                mathPlaceholders.push(rendered);
+                return id;
+            };
+
             // 1. Block math $$ ... $$ or \[ ... \]
             text = text.replace(/\$\$([\s\S]*?)\$\$/g, (m, math) => {
-                return `<div class="math-block">${parseLaTeX(math)}</div>`;
+                return stash(renderMathExpr(math, true));
             });
             text = text.replace(/\\\[([\s\S]*?)\\\]/g, (m, math) => {
-                return `<div class="math-block">${parseLaTeX(math)}</div>`;
+                return stash(renderMathExpr(math, true));
             });
-            
+
             // 2. Inline math $ ... $ or \( ... \)
-            text = text.replace(/\$([^\$\n]+)\$/g, (m, math) => {
-                return `<span class="math-inline">${parseLaTeX(math)}</span>`;
+            text = text.replace(/\$([^\$\n]+?)\$/g, (m, math) => {
+                return stash(renderMathExpr(math, false));
             });
             text = text.replace(/\\\(([\s\S]*?)\\\)/g, (m, math) => {
-                return `<span class="math-inline">${parseLaTeX(math)}</span>`;
+                return stash(renderMathExpr(math, false));
             });
-            
+
             return text;
         }
 
         function parseLaTeX(expr) {
             if (!expr) return "";
             let s = expr.trim();
-            
+
+            // Clean sizing/delimiter helpers and spacing
+            s = s.replace(/\\(?:displaystyle|textstyle|scriptstyle|limits|nolimits)\b/g, '');
+            s = s.replace(/\\(?:left|right|bigl|bigr|biggl|biggr|Bigl|Bigr|Biggl|Biggr|big|Big|bigg|Bigg)\s*([(\[{|.])/g, '$1');
+            s = s.replace(/\\(?:left|right|bigl|bigr|biggl|biggr|Bigl|Bigr|Biggl|Biggr|big|Big|bigg|Bigg)\s*([)\]}|.])/g, '$1');
+            s = s.replace(/\\(?:left|right)\s*\\([{}])/g, '$1');
+            s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm|mathbf|mathit|mathsf|mathtt|operatorname)\{([^{}]*)\}/g, '$1');
+            s = s.replace(/\\(?:quad|qquad)/g, '  ');
+            s = s.replace(/\\[,;:! ]/g, ' ');
+            s = s.replace(/\\\\/g, '<br>');
+            s = s.replace(/\\([%$&#_{}])/g, '$1');
+
+            // Structural replacements BEFORE symbol replacement (so \sqrt{x} isn't broken by \sqrt -> √)
+            for (let pass = 0; pass < 3; pass++) {
+                s = s.replace(/\\sqrt(?:\[([^\]]+)\])?\{([^{}]+)\}/g, (m, root, inner) => {
+                    return root ? `<sup>${root}</sup>√(${inner})` : `√(${inner})`;
+                });
+                s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="frac"><sup>$1</sup>/<sub>$2</sub></span>');
+                s = s.replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g, '(${1} choose ${2})');
+                s = s.replace(/\\overline\{([^{}]+)\}/g, '<span style="text-decoration:overline;">$1</span>');
+                s = s.replace(/\\vec\{([^{}]+)\}/g, '$1⃗');
+                s = s.replace(/\\hat\{([^{}]+)\}/g, '$1̂');
+                s = s.replace(/\\bar\{([^{}]+)\}/g, '$1̄');
+            }
+
             const symbols = {
-                '\\Omega': 'Ω', '\\omega': 'ω', '\\approx': '≈', '\\rightarrow': '→', '\\leftarrow': '←',
+                '\\Omega': 'Ω', '\\omega': 'ω', '\\approx': '≈', '\\leftrightarrow': '↔',
+                '\\Leftrightarrow': '⇔', '\\Rightarrow': '⇒', '\\Leftarrow': '⇐',
+                '\\rightarrow': '→', '\\leftarrow': '←', '\\implies': '⇒', '\\iff': '⇔', '\\to': '→',
                 '\\Delta': 'Δ', '\\delta': 'δ', '\\infty': '∞', '\\times': '×', '\\div': '÷',
-                '\\pm': '±', '\\le': '≤', '\\ge': '≥', '\\neq': '≠', '\\mu': 'μ', '\\pi': 'π',
-                '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\theta': 'θ', '\\lambda': 'λ',
-                '\\sigma': 'σ', '\\tau': 'τ', '\\phi': 'φ', '\\psi': 'ψ', '\\partial': '∂',
-                '\\sqrt': '√', '\\sum': 'Σ', '\\prod': 'Π', '\\int': '∫', '\\degree': '°',
-                '\\deg': '°', '\\cdot': '·', '\\sim': '~', '\\equiv': '≡', '\\subset': '⊂',
-                '\\subseteq': '⊆', '\\in': '∈', '\\forall': '∀', '\\exists': '∃'
+                '\\pm': '±', '\\mp': '∓', '\\leq': '≤', '\\geq': '≥', '\\le': '≤', '\\ge': '≥',
+                '\\neq': '≠', '\\ne': '≠', '\\mu': 'μ', '\\pi': 'π', '\\Pi': 'Π',
+                '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\Gamma': 'Γ',
+                '\\theta': 'θ', '\\Theta': 'Θ', '\\lambda': 'λ', '\\Lambda': 'Λ',
+                '\\sigma': 'σ', '\\Sigma': 'Σ', '\\tau': 'τ', '\\phi': 'φ', '\\Phi': 'Φ',
+                '\\psi': 'ψ', '\\Psi': 'Ψ', '\\rho': 'ρ', '\\epsilon': 'ε', '\\varepsilon': 'ε',
+                '\\eta': 'η', '\\kappa': 'κ', '\\nu': 'ν', '\\xi': 'ξ', '\\zeta': 'ζ', '\\chi': 'χ',
+                '\\partial': '∂', '\\nabla': '∇', '\\sqrt': '√', '\\sum': '∑', '\\prod': '∏',
+                '\\int': '∫', '\\iint': '∬', '\\oint': '∮', '\\degree': '°', '\\deg': '°',
+                '\\cdot': '·', '\\cdots': '⋯', '\\ldots': '…', '\\dots': '…',
+                '\\sim': '∼', '\\simeq': '≃', '\\cong': '≅', '\\equiv': '≡', '\\propto': '∝',
+                '\\subset': '⊂', '\\subseteq': '⊆', '\\supset': '⊃', '\\supseteq': '⊇',
+                '\\cup': '∪', '\\cap': '∩', '\\emptyset': '∅', '\\varnothing': '∅',
+                '\\in': '∈', '\\notin': '∉', '\\forall': '∀', '\\exists': '∃',
+                '\\neg': '¬', '\\land': '∧', '\\lor': '∨', '\\angle': '∠', '\\perp': '⊥',
+                '\\parallel': '∥', '\\triangle': '△', '\\therefore': '∴', '\\because': '∵',
+                '\\mathbb{R}': 'ℝ', '\\mathbb{N}': 'ℕ', '\\mathbb{Z}': 'ℤ',
+                '\\mathbb{Q}': 'ℚ', '\\mathbb{C}': 'ℂ'
             };
-            
+
             for (let k in symbols) {
-                const reg = new RegExp(k.replace(/\\/g, '\\\\') + '(?![a-zA-Z])', 'g');
+                const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const reg = new RegExp(escaped + '(?![a-zA-Z])', 'g');
                 s = s.replace(reg, symbols[k]);
             }
-            
-            s = s.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '<span class="frac"><sup>$1</sup>/<sub>$2</sub></span>');
-            s = s.replace(/\\sqrt\{([^}]+)\}/g, '√($1)');
-            s = s.replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>');
-            s = s.replace(/\^([a-zA-Z0-9])/g, '<sup>$1</sup>');
-            s = s.replace(/\_\{([^}]+)\}/g, '<sub>$1</sub>');
-            s = s.replace(/\_([a-zA-Z0-9])/g, '<sub>$1</sub>');
-            
+
+            // Common function names (\sin, \cos, \log, etc.)
+            s = s.replace(/\\(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp|lim|sup|inf|max|min|det|dim|ker|mod|gcd|lcm)(?![a-zA-Z])/g, '$1');
+
+            s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+            s = s.replace(/\^([a-zA-Z0-9+\-])/g, '<sup>$1</sup>');
+            s = s.replace(/\_\{([^{}]+)\}/g, '<sub>$1</sub>');
+            s = s.replace(/\_([a-zA-Z0-9+\-])/g, '<sub>$1</sub>');
+
             return s;
         }
 
@@ -927,11 +1012,15 @@
             html = html.replace(/=>/g, '⇒');
             html = html.replace(/<==/g, '⇐');
             
+            // Normalize \[...\] and \(...\) to $$...$$ and $...$ before escaping/rendering
+            html = normalizeMarkdownMath(html);
+
             // Escape HTML for safety, preserving tokens
             html = escapeHTML(html);
-            
-            // Apply Math formatting
-            html = formatMath(html);
+
+            // Apply Math formatting and stash placeholders so Markdown * / _ rules don't mangle math
+            const mathPlaceholders = [];
+            html = formatMath(html, mathPlaceholders);
             
             // 3. Headers
             html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
@@ -1026,7 +1115,7 @@
                 if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
                     return line;
                 }
-                if (trimmed.startsWith('CODEBLOCKPLACEHOLDER') || trimmed.startsWith('<div class="code-container">')) {
+                if (trimmed.startsWith('CODEBLOCKPLACEHOLDER') || trimmed.startsWith('MATHPLACEHOLDER') || trimmed.startsWith('<div class="code-container">')) {
                     return line;
                 }
                 return `<p>${line}</p>`;
@@ -1034,9 +1123,12 @@
             
             html = paragraphs.join('\n');
 
-            // 9. Restore code blocks
+            // 9. Restore code blocks and math blocks
             codeBlocks.forEach((block, index) => {
                 html = html.replace(`CODEBLOCKPLACEHOLDER${index}`, block);
+            });
+            mathPlaceholders.forEach((mathHtml, index) => {
+                html = html.replace(`MATHPLACEHOLDER${index}`, mathHtml);
             });
             
             return html;
@@ -1478,11 +1570,47 @@
             return uniqueChats;
         }
 
-        function exportAll(format) {
+        function openSettings() {
             const bridge = (typeof AndroidChatsViewer !== 'undefined') ? AndroidChatsViewer : (typeof Android !== 'undefined' ? Android : null);
-            if (bridge && bridge.exportAllChats) {
-                bridge.exportAllChats(format);
-                showToast('Exporting chats as ' + format.toUpperCase() + '...');
+            if (bridge && bridge.openSettings) {
+                bridge.openSettings();
+            }
+        }
+
+        function normalizeMarkdownMath(text) {
+            if (!text) return '';
+            const parts = text.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+            return parts.map((part, idx) => {
+                if (idx % 2 === 1) return part;
+                return part
+                    .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => `\n$$\n${m.trim()}\n$$\n`)
+                    .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => `$${m.trim()}$`);
+            }).join('');
+        }
+
+        function downloadCurrentChat() {
+            if (!currentActiveChat) return;
+            const title = (currentActiveChat.title || 'Untitled Chat').replace(/[\r\n]+/g, ' ').trim();
+            const model = currentActiveChat.model || 'Duck.ai Model';
+            const dateStr = formatDate(currentActiveChat.createdAt) || '';
+            let md = `# ${title}\n*Model: ${model}${dateStr ? ' • ' + dateStr : ''}*\n\n`;
+            (currentActiveChat.messages || []).forEach(m => {
+                if (!m) return;
+                const rawRole = (m.role || m.sender || m.type || '').toLowerCase();
+                const isUser = (rawRole === 'user' || rawRole === 'human' || rawRole === 'client' || rawRole === 'me');
+                const role = isUser ? '**User:**' : '**Assistant:**';
+                let text = m.content || m.message || m.text || '';
+                if (typeof text !== 'string') {
+                    text = (text && typeof text === 'object' && text.text) ? text.text : '';
+                }
+                if (text) {
+                    md += `${role}\n\n${normalizeMarkdownMath(text)}\n\n`;
+                }
+            });
+            const safeName = title.replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'duck_chat';
+            const bridge = (typeof AndroidChatsViewer !== 'undefined') ? AndroidChatsViewer : (typeof Android !== 'undefined' ? Android : null);
+            if (bridge && bridge.exportSingleChatMarkdown) {
+                bridge.exportSingleChatMarkdown(safeName + '.md', md);
             } else {
                 showToast('Export not available');
             }
