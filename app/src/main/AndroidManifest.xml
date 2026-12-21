@@ -74,6 +74,18 @@
         </activity>
 
         <activity
+            android:name="org.duckassist.app.DuckEmailProcessActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter android:label="Generate @duck.com Alias">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name="org.duckassist.app.ChatActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"

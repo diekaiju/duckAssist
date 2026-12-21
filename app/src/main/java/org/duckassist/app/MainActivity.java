@@ -1692,6 +1692,93 @@ public class MainActivity extends Activity {
         }
     }
 
+    private interface DuckEmailCallback {
+        void onResult(boolean ok, String message);
+    }
+
+    private void requestDuckEmailAlias(DuckEmailCallback callback) {
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        String token = prefs.getString("ddg_email_token", "").trim();
+        if (token.isEmpty()) {
+            runOnUiThread(() -> callback.onResult(false, "Please set your DuckDuckGo Email API token in Settings."));
+            return;
+        }
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+            javax.net.ssl.HttpsURLConnection conn = null;
+            try {
+                java.net.URL url = new java.net.URL("https://quack.duckduckgo.com/api/email/addresses");
+                int localProxyPort = LocalProxyBridge.getInstance().getLocalPort();
+                if (localProxyPort > 0) {
+                    java.net.Proxy proxy = new java.net.Proxy(
+                            java.net.Proxy.Type.HTTP,
+                            new java.net.InetSocketAddress("127.0.0.1", localProxyPort));
+                    conn = (javax.net.ssl.HttpsURLConnection) url.openConnection(proxy);
+                } else {
+                    conn = (javax.net.ssl.HttpsURLConnection) url.openConnection();
+                }
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
+                conn.setDoOutput(true);
+                conn.setFixedLengthStreamingMode(0);
+                conn.setRequestProperty("Authorization", "Bearer " + token);
+                conn.setRequestProperty("Accept", "application/json");
+
+                int code = conn.getResponseCode();
+                java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                StringBuilder sb = new StringBuilder();
+                if (is != null) {
+                    try (java.io.BufferedReader br = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                    }
+                }
+                if (code < 200 || code >= 300) {
+                    String errMsg = (code == 401 || code == 403)
+                            ? "Invalid or expired API token (HTTP " + code + ")"
+                            : "Request failed (HTTP " + code + ")";
+                    runOnUiThread(() -> callback.onResult(false, errMsg));
+                    return;
+                }
+                org.json.JSONObject json = new org.json.JSONObject(sb.toString());
+                String addr = json.optString("address", "").trim();
+                if (addr.isEmpty()) {
+                    runOnUiThread(() -> callback.onResult(false, "Empty response from DuckDuckGo."));
+                    return;
+                }
+                if (!addr.contains("@")) {
+                    addr = addr + "@duck.com";
+                }
+                final String finalAlias = addr;
+                runOnUiThread(() -> {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Duck.com Alias", finalAlias));
+                    }
+                    Toast.makeText(MainActivity.this, "Copied " + finalAlias + " to clipboard", Toast.LENGTH_SHORT).show();
+                    callback.onResult(true, finalAlias);
+                });
+            } catch (Throwable t) {
+                Log.e(TAG, "Error generating Duck.com alias", t);
+                String msg = "Error: " + (t.getMessage() != null ? t.getMessage() : "Network failure");
+                runOnUiThread(() -> callback.onResult(false, msg));
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void generateDuckEmailAliasQuick() {
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, "Generating @duck.com alias...", Toast.LENGTH_SHORT).show());
+        requestDuckEmailAlias((ok, msg) -> {
+            if (!ok) {
+                Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     @JavascriptInterface
     public void showSettingsDialog() {
         runOnUiThread(() -> {
@@ -1736,6 +1823,8 @@ public class MainActivity extends Activity {
                         obj.put("proxy_password", prefs.getString("proxy_password", ""));
                         obj.put("keep_deleted_chats", prefs.getBoolean("keep_deleted_chats", false));
                         obj.put("auto_delete_days", prefs.getInt("auto_delete_days", 0));
+                        obj.put("ddg_email_token", prefs.getString("ddg_email_token", ""));
+                        obj.put("ddg_email_shortcut", prefs.getBoolean("ddg_email_shortcut", false));
                         obj.put("experimental_blob_capture", prefs.getBoolean("experimental_blob_capture", false));
                     } catch (Exception e) {
                         Log.e(TAG, "Error generating settings JSON", e);
@@ -1765,6 +1854,8 @@ public class MainActivity extends Activity {
                     int oldAutoDeleteDays = prefs.getInt("auto_delete_days", 0);
                     int newAutoDeleteDays = obj.optInt("auto_delete_days", 0);
                     if (newAutoDeleteDays < 0) newAutoDeleteDays = 0;
+                    boolean oldEmailShortcut = prefs.getBoolean("ddg_email_shortcut", false);
+                    boolean newEmailShortcut = obj.optBoolean("ddg_email_shortcut", false);
 
                     boolean oldProxyEnabled = prefs.getBoolean("proxy_enabled", false);
                     String oldProxyType = prefs.getString("proxy_type", "socks5");
@@ -1812,8 +1903,20 @@ public class MainActivity extends Activity {
                             .putString("proxy_password", newProxyPass)
                             .putBoolean("keep_deleted_chats", obj.optBoolean("keep_deleted_chats", false))
                             .putInt("auto_delete_days", newAutoDeleteDays)
+                            .putString("ddg_email_token", obj.optString("ddg_email_token", "").trim())
+                            .putBoolean("ddg_email_shortcut", newEmailShortcut)
                             .putBoolean("experimental_blob_capture", newExpBlob)
                             .apply();
+                    if (newEmailShortcut != oldEmailShortcut) {
+                        android.content.ComponentName comp = new android.content.ComponentName(
+                                MainActivity.this, DuckEmailProcessActivity.class);
+                        getPackageManager().setComponentEnabledSetting(
+                                comp,
+                                newEmailShortcut
+                                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP);
+                    }
                     if (newAutoDeleteDays > 0 && newAutoDeleteDays != oldAutoDeleteDays && chatWebView != null) {
                         hasRunAutoDeleteThisSession = false;
                         runOnUiThread(() -> runAutoDeleteChatsIfNeeded(chatWebView, chatWebView.getUrl()));
@@ -1893,6 +1996,44 @@ public class MainActivity extends Activity {
                 @JavascriptInterface
                 public void exportAllChats(String format) {
                     exportAllSavedChats(format);
+                }
+
+                @JavascriptInterface
+                public void generateDuckEmailAlias() {
+                    requestDuckEmailAlias((ok, msg) -> webView.evaluateJavascript(
+                            "if(window.onDuckEmailAliasResult)onDuckEmailAliasResult(" + ok + ","
+                                    + org.json.JSONObject.quote(msg) + ");",
+                            null));
+                }
+
+                @JavascriptInterface
+                public void openDuckEmailWeb() {
+                    runOnUiThread(() -> {
+                        try {
+                            Intent browserProbe = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"));
+                            android.content.pm.ResolveInfo defaultBrowser = getPackageManager().resolveActivity(
+                                    browserProbe, PackageManager.MATCH_DEFAULT_ONLY);
+                            Intent emailIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://duckduckgo.com/email"));
+                            if (defaultBrowser != null && defaultBrowser.activityInfo != null
+                                    && !getPackageName().equals(defaultBrowser.activityInfo.packageName)
+                                    && !"android".equals(defaultBrowser.activityInfo.packageName)) {
+                                emailIntent.setPackage(defaultBrowser.activityInfo.packageName);
+                            } else {
+                                java.util.List<android.content.pm.ResolveInfo> browsers = getPackageManager()
+                                        .queryIntentActivities(browserProbe, PackageManager.MATCH_ALL);
+                                for (android.content.pm.ResolveInfo ri : browsers) {
+                                    if (ri.activityInfo != null && !getPackageName().equals(ri.activityInfo.packageName)) {
+                                        emailIntent.setPackage(ri.activityInfo.packageName);
+                                        break;
+                                    }
+                                }
+                            }
+                            startActivity(emailIntent);
+                        } catch (Throwable t) {
+                            Log.e(TAG, "Error opening DuckDuckGo Email in browser", t);
+                            Toast.makeText(MainActivity.this, "No browser found", Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
 
                 @JavascriptInterface

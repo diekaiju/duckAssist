@@ -13,8 +13,8 @@ android {
         applicationId "org.duckassist.app"
         minSdk 24
         targetSdk 35
-        versionCode 254
-        versionName "0.4.9"
+        versionCode 255
+        versionName "0.5.0"
         manifestPlaceholders = [appName: "@string/app_name"]
     }
 

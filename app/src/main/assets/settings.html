@@ -685,6 +685,41 @@
             <div class="submenu-card">
                 <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
                     <div class="submenu-header-text">
+                        <span class="submenu-title">Email Protection (@duck.com)</span>
+                        <span class="submenu-subtitle">Generate private Duck.com aliases via API token</span>
+                    </div>
+                    <svg class="submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="submenu-body">
+                    <div class="input-group">
+                        <label class="input-label" for="ddg_email_token">DuckDuckGo Email API Token</label>
+                        <input type="password" id="ddg_email_token" placeholder="Paste your Email Protection API token">
+                        <div class="setting-desc" style="margin-top: 6px;">Uses <code>quack.duckduckgo.com</code> to generate a random <code>@duck.com</code> alias and copy it to your clipboard.</div>
+                    </div>
+
+                    <div class="setting-row" style="gap: 8px;">
+                        <button type="button" class="action-btn" style="flex: 1;" onclick="generateDuckEmailAlias()">Generate Alias</button>
+                        <button type="button" class="action-btn" style="background-color: var(--toggle-bg); color: var(--text-primary);" onclick="openDuckEmailWeb()">Open Web</button>
+                    </div>
+
+                    <div id="ddg_email_result" style="display:none; padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; background: var(--card-bg); border: 1px solid var(--border-color); font-size: 13px; word-break: break-all;"></div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-label">Text Selection Menu Shortcut</div>
+                            <div class="setting-desc">Show "Generate @duck.com Alias" in Android's text selection menu (alongside Ask duck.ai)</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="ddg_email_shortcut">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="submenu-card">
+                <button type="button" class="submenu-header" onclick="toggleSubmenu(this)">
+                    <div class="submenu-header-text">
                         <span class="submenu-title">Custom Scripts</span>
                         <span class="submenu-subtitle">Manage UserScripts for Duck.ai</span>
                     </div>
@@ -775,6 +810,8 @@
                 proxy_password: document.getElementById('proxy_password') ? document.getElementById('proxy_password').value : '',
                 keep_deleted_chats: document.getElementById('keep_deleted_chats') ? document.getElementById('keep_deleted_chats').checked : false,
                 auto_delete_days: document.getElementById('auto_delete_days') ? (parseInt(document.getElementById('auto_delete_days').value, 10) || 0) : 0,
+                ddg_email_token: document.getElementById('ddg_email_token') ? document.getElementById('ddg_email_token').value.trim() : '',
+                ddg_email_shortcut: document.getElementById('ddg_email_shortcut') ? document.getElementById('ddg_email_shortcut').checked : false,
                 experimental_blob_capture: document.getElementById('experimental_blob_capture') ? document.getElementById('experimental_blob_capture').checked : false
             };
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.saveSettingsAuto) {
@@ -833,6 +870,10 @@
                     if (keepDeletedEl) keepDeletedEl.checked = settings.keep_deleted_chats || false;
                     const autoDeleteEl = document.getElementById('auto_delete_days');
                     if (autoDeleteEl) autoDeleteEl.value = String(settings.auto_delete_days || 0);
+                    const ddgEmailTokenEl = document.getElementById('ddg_email_token');
+                    if (ddgEmailTokenEl) ddgEmailTokenEl.value = settings.ddg_email_token || '';
+                    const ddgEmailShortcutEl = document.getElementById('ddg_email_shortcut');
+                    if (ddgEmailShortcutEl) ddgEmailShortcutEl.checked = settings.ddg_email_shortcut || false;
                     const expBlobEl = document.getElementById('experimental_blob_capture');
                     if (expBlobEl) expBlobEl.checked = settings.experimental_blob_capture || false;
                 } catch (e) {
@@ -867,7 +908,7 @@
                 autoDeleteSelectEl.addEventListener('change', autoSave);
             }
 
-            const proxyInputs = document.querySelectorAll('#proxy_host, #proxy_port, #proxy_username, #proxy_password');
+            const proxyInputs = document.querySelectorAll('#proxy_host, #proxy_port, #proxy_username, #proxy_password, #ddg_email_token');
             proxyInputs.forEach(inp => {
                 inp.addEventListener('blur', autoSave);
                 inp.addEventListener('change', autoSave);
@@ -937,6 +978,33 @@
         function exportAllChats(format) {
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.exportAllChats) {
                 AndroidSettings.exportAllChats(format);
+            }
+        }
+
+        function generateDuckEmailAlias() {
+            autoSave();
+            const resEl = document.getElementById('ddg_email_result');
+            if (resEl) {
+                resEl.style.display = 'block';
+                resEl.textContent = 'Generating @duck.com alias...';
+            }
+            if (typeof AndroidSettings !== 'undefined' && AndroidSettings.generateDuckEmailAlias) {
+                AndroidSettings.generateDuckEmailAlias();
+            }
+        }
+
+        function onDuckEmailAliasResult(ok, msg) {
+            const resEl = document.getElementById('ddg_email_result');
+            if (resEl) {
+                resEl.style.display = 'block';
+                resEl.textContent = ok ? ('Copied: ' + msg) : msg;
+                resEl.style.color = ok ? 'var(--text-primary)' : '#ff6b6b';
+            }
+        }
+
+        function openDuckEmailWeb() {
+            if (typeof AndroidSettings !== 'undefined' && AndroidSettings.openDuckEmailWeb) {
+                AndroidSettings.openDuckEmailWeb();
             }
         }
 
