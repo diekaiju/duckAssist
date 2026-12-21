@@ -30,6 +30,13 @@ You can download **duckAssist** from:
 - ⌨️ **Refined Auto-Focus**: Non-intrusive chat input auto-focus that waits for complete page readiness and respects keyboard dismiss actions.
 - 🚨 **High-Visibility Banner Alert**: Integrated a custom, animated red banner overlay instructing you how to attach shared files instead of low-visibility system toasts.
 - 📧 **DuckDuckGo Email Protection (`@duck.com`)**: Generate private `@duck.com` forwarding aliases using your DuckDuckGo Email API token directly in Settings or via an optional text-selection menu shortcut.
+- 🌍 **Proxy Support (HTTP, HTTPS, SOCKS5h)**: Route Duck.ai traffic through HTTP, HTTPS, or SOCKS5 (remote DNS / SOCKS5h) proxies with optional `username:password` authentication.
+- 💾 **Offline Saved Chats & Export**: Browse saved chats offline with KaTeX math rendering, export individual chats as `.md`, or export all chats as a `.zip` (Markdown) or clean `.json`.
+- 🧹 **Auto-Delete Duck.ai Chats**: Optionally auto-delete older unpinned Duck.ai conversations after `1`, `3`, `7`, or `30` days on app launch (off by default).
+- 📎 **Multi-File Upload & Smart Downloads**: Select and upload multiple files at once from the File Manager, and automatically avoid overwriting duplicate filenames when downloading.
+- 👆 **Sidebar Swipe & Pinch Zoom**: Swipe left-to-right / right-to-left to open and close the Duck.ai sidebar, and choose between text pinch-zoom or standard browser viewport zoom.
+- 🔒 **Lock Screen Assistant Control**: Choose whether the Assistant drawer can appear over the lock screen or prompt to unlock first (prompt-to-unlock by default).
+- 🔍 **Searchable Sub-Menu Settings**: Quickly find options with a live search bar and collapsible sub-menus.
 
 ## Usage
 
