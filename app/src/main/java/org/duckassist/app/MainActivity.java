@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
     private boolean isPinchTextZoomEnabled = true;
     private boolean isSwipeSidebarEnabled = true;
     private boolean hasInjectedProgressJs = false;
+    private boolean hasRunAutoDeleteThisSession = false;
 
     private void applyProxySettings() {
         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
@@ -141,6 +142,88 @@ public class MainActivity extends Activity {
                     Runnable::run,
                     () -> Log.w(TAG, "Failed to start local proxy bridge; cleared proxy override"));
         }
+    }
+
+    private void runAutoDeleteChatsIfNeeded(WebView view, String url) {
+        if (view == null || hasRunAutoDeleteThisSession) return;
+        if (url == null || (!url.startsWith("https://duck.ai") && !url.startsWith("https://duckduckgo.com"))) return;
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        int days = prefs.getInt("auto_delete_days", 0);
+        if (days <= 0) return;
+
+        hasRunAutoDeleteThisSession = true;
+        String js = "(function() {" +
+                "  if (!window.indexedDB) return;" +
+                "  var cutoff = Date.now() - (" + days + " * 86400000);" +
+                "  var knownDbs = ['savedAIChatData', 'duck-ai-chats', 'saved-chats', 'aiChatData'];" +
+                "  function parseTs(c) {" +
+                "    if (!c) return 0;" +
+                "    var raw = c.lastEdit || c.lastModified || c.updatedAt || c.createdAt || c.retainedAt;" +
+                "    if (typeof raw === 'number' && raw > 0) {" +
+                "      return raw < 100000000000 ? raw * 1000 : raw;" +
+                "    }" +
+                "    if (typeof raw === 'string' && raw) {" +
+                "      var num = Number(raw);" +
+                "      if (!isNaN(num) && num > 0) return num < 100000000000 ? num * 1000 : num;" +
+                "      var parsed = Date.parse(raw);" +
+                "      return isNaN(parsed) ? 0 : parsed;" +
+                "    }" +
+                "    return 0;" +
+                "  }" +
+                "  var getDbs = window.indexedDB.databases ? window.indexedDB.databases() : Promise.resolve([]);" +
+                "  getDbs.then(function(dbs) {" +
+                "    var names = new Set((dbs || []).map(function(d) { return d.name; }).filter(Boolean));" +
+                "    if (names.size === 0) knownDbs.forEach(function(k) { names.add(k); });" +
+                "    var dbList = Array.from(names);" +
+                "    var totalDeleted = 0;" +
+                "    var pending = dbList.length;" +
+                "    if (pending === 0) return;" +
+                "    function checkDone() {" +
+                "      pending--;" +
+                "      if (pending === 0 && totalDeleted > 0 && !window.__duckAutoDeleteReloaded) {" +
+                "        window.__duckAutoDeleteReloaded = true;" +
+                "        console.log('[DuckAssist] Auto-deleted ' + totalDeleted + ' old chat(s); reloading...');" +
+                "        setTimeout(function() { location.reload(); }, 150);" +
+                "      }" +
+                "    }" +
+                "    dbList.forEach(function(dbName) {" +
+                "      try {" +
+                "        var req = window.indexedDB.open(dbName);" +
+                "        req.onerror = checkDone;" +
+                "        req.onsuccess = function(e) {" +
+                "          var db = e.target.result;" +
+                "          var storeNames = Array.from(db.objectStoreNames).filter(function(s) { return s !== 'chat-images' && s !== 'sync-credentials' && s !== 'sync-state'; });" +
+                "          if (storeNames.length === 0) { try { db.close(); } catch(err){} checkDone(); return; }" +
+                "          var storePending = storeNames.length;" +
+                "          storeNames.forEach(function(sName) {" +
+                "            try {" +
+                "              var tx = db.transaction(sName, 'readwrite');" +
+                "              var store = tx.objectStore(sName);" +
+                "              var curReq = store.openCursor();" +
+                "              curReq.onsuccess = function(ev) {" +
+                "                var cursor = ev.target.result;" +
+                "                if (!cursor) return;" +
+                "                var val = cursor.value;" +
+                "                var cObj = (val && val.messages) ? val : (val && val.record && val.record.messages ? val.record : (val && val.value && val.value.messages ? val.value : null));" +
+                "                if (cObj && cObj.pinned !== true) {" +
+                "                  var ts = parseTs(cObj) || parseTs(val);" +
+                "                  if (ts > 0 && ts < cutoff) {" +
+                "                    cursor.delete();" +
+                "                    totalDeleted++;" +
+                "                  }" +
+                "                }" +
+                "                cursor.continue();" +
+                "              };" +
+                "              tx.oncomplete = function() { if (--storePending === 0) { try { db.close(); } catch(err){} checkDone(); } };" +
+                "              tx.onerror = function() { if (--storePending === 0) { try { db.close(); } catch(err){} checkDone(); } };" +
+                "            } catch(err) { if (--storePending === 0) { try { db.close(); } catch(e2){} checkDone(); } }" +
+                "          });" +
+                "        };" +
+                "      } catch(err) { checkDone(); }" +
+                "    });" +
+                "  });" +
+                "})();";
+        safeEvaluateJavascript(view, js);
     }
 
     private void safeEvaluateJavascript(WebView view, String script) {
@@ -1531,6 +1614,7 @@ public class MainActivity extends Activity {
                         obj.put("proxy_username", prefs.getString("proxy_username", ""));
                         obj.put("proxy_password", prefs.getString("proxy_password", ""));
                         obj.put("keep_deleted_chats", prefs.getBoolean("keep_deleted_chats", false));
+                        obj.put("auto_delete_days", prefs.getInt("auto_delete_days", 0));
                         obj.put("experimental_blob_capture", prefs.getBoolean("experimental_blob_capture", false));
                     } catch (Exception e) {
                         Log.e(TAG, "Error generating settings JSON", e);
@@ -1557,6 +1641,9 @@ public class MainActivity extends Activity {
                     isSwipeSidebarEnabled = newSwipeSidebar;
                     boolean oldExpBlob = prefs.getBoolean("experimental_blob_capture", false);
                     boolean newExpBlob = obj.optBoolean("experimental_blob_capture", false);
+                    int oldAutoDeleteDays = prefs.getInt("auto_delete_days", 0);
+                    int newAutoDeleteDays = obj.optInt("auto_delete_days", 0);
+                    if (newAutoDeleteDays < 0) newAutoDeleteDays = 0;
 
                     boolean oldProxyEnabled = prefs.getBoolean("proxy_enabled", false);
                     String oldProxyType = prefs.getString("proxy_type", "socks5");
@@ -1603,8 +1690,13 @@ public class MainActivity extends Activity {
                             .putString("proxy_username", newProxyUser)
                             .putString("proxy_password", newProxyPass)
                             .putBoolean("keep_deleted_chats", obj.optBoolean("keep_deleted_chats", false))
+                            .putInt("auto_delete_days", newAutoDeleteDays)
                             .putBoolean("experimental_blob_capture", newExpBlob)
                             .apply();
+                    if (newAutoDeleteDays > 0 && newAutoDeleteDays != oldAutoDeleteDays && chatWebView != null) {
+                        hasRunAutoDeleteThisSession = false;
+                        runOnUiThread(() -> runAutoDeleteChatsIfNeeded(chatWebView, chatWebView.getUrl()));
+                    }
                     if (newExpBlob && !oldExpBlob && chatWebView != null) {
                         runOnUiThread(() -> safeEvaluateJavascript(chatWebView, BLOB_JS));
                     }
@@ -3841,6 +3933,7 @@ public class MainActivity extends Activity {
             safeEvaluateJavascript(view, SETTINGS_INJECT_JS);
             safeEvaluateJavascript(view, SWIPE_SCROLL_JS);
             injectUserScripts(view, url);
+            runAutoDeleteChatsIfNeeded(view, url);
             if (pendingContinueLastChat) {
                 safeEvaluateJavascript(view, CONTINUE_CHAT_JS);
             }

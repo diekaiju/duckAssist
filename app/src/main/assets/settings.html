@@ -657,6 +657,18 @@
                         </label>
                     </div>
 
+                    <div class="input-group" style="padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+                        <label class="input-label" for="auto_delete_days">Auto-Delete Duck.ai Chats</label>
+                        <select id="auto_delete_days">
+                            <option value="0">Off</option>
+                            <option value="1">After 1 day</option>
+                            <option value="3">After 3 days</option>
+                            <option value="7">After 7 days</option>
+                            <option value="30">After 30 days</option>
+                        </select>
+                        <div class="setting-desc" style="margin-top: 6px;">Automatically delete Duck.ai conversations older than the selected timeframe when opening the app.</div>
+                    </div>
+
                     <div class="setting-row">
                         <div class="setting-info">
                             <div class="setting-label">Media &amp; Blob Capture <span class="badge-experimental">Experimental</span></div>
@@ -762,6 +774,7 @@
                 proxy_username: document.getElementById('proxy_username') ? document.getElementById('proxy_username').value : '',
                 proxy_password: document.getElementById('proxy_password') ? document.getElementById('proxy_password').value : '',
                 keep_deleted_chats: document.getElementById('keep_deleted_chats') ? document.getElementById('keep_deleted_chats').checked : false,
+                auto_delete_days: document.getElementById('auto_delete_days') ? (parseInt(document.getElementById('auto_delete_days').value, 10) || 0) : 0,
                 experimental_blob_capture: document.getElementById('experimental_blob_capture') ? document.getElementById('experimental_blob_capture').checked : false
             };
             if (typeof AndroidSettings !== 'undefined' && AndroidSettings.saveSettingsAuto) {
@@ -818,6 +831,8 @@
                     if (proxyPassEl) proxyPassEl.value = settings.proxy_password || '';
                     const keepDeletedEl = document.getElementById('keep_deleted_chats');
                     if (keepDeletedEl) keepDeletedEl.checked = settings.keep_deleted_chats || false;
+                    const autoDeleteEl = document.getElementById('auto_delete_days');
+                    if (autoDeleteEl) autoDeleteEl.value = String(settings.auto_delete_days || 0);
                     const expBlobEl = document.getElementById('experimental_blob_capture');
                     if (expBlobEl) expBlobEl.checked = settings.experimental_blob_capture || false;
                 } catch (e) {
@@ -845,6 +860,11 @@
             const proxyTypeEl = document.getElementById('proxy_type');
             if (proxyTypeEl) {
                 proxyTypeEl.addEventListener('change', autoSave);
+            }
+
+            const autoDeleteSelectEl = document.getElementById('auto_delete_days');
+            if (autoDeleteSelectEl) {
+                autoDeleteSelectEl.addEventListener('change', autoSave);
             }
 
             const proxyInputs = document.querySelectorAll('#proxy_host, #proxy_port, #proxy_username, #proxy_password');
