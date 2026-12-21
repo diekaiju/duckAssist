@@ -29,6 +29,7 @@ You can download **duckAssist** from:
 - ☕ **Developer Support Hub**: In-app developer support dialog featuring real-time GitHub release downloads, repository statistics, and direct developer support options (Ko-fi, Buy Me a Chai, PayPal).
 - ⌨️ **Refined Auto-Focus**: Non-intrusive chat input auto-focus that waits for complete page readiness and respects keyboard dismiss actions.
 - 🚨 **High-Visibility Banner Alert**: Integrated a custom, animated red banner overlay instructing you how to attach shared files instead of low-visibility system toasts.
+- 📧 **DuckDuckGo Email Protection (`@duck.com`)**: Generate private `@duck.com` forwarding aliases using your DuckDuckGo Email API token directly in Settings or via an optional text-selection menu shortcut.
 
 ## Usage
 
@@ -49,6 +50,12 @@ Simply click on any link or citation provided by the AI. The app will instantly 
 ### Exporting & Backing Up Data
 - **In-App Export:** Open **Settings → Data & Privacy → Export All Chats** to save your conversations to `Downloads/duck.ai/` as a `.zip` of individual Markdown files or clean `.json`, or open any chat in **Saved Chats Viewer** and tap the download icon to export it as `.md`.
 - **Pre-Release `adb` Access (`debuggable true`):** Pre-release builds may temporarily enable `debuggable true`, allowing users with USB debugging (`adb`) to inspect or back up app data via `adb shell run-as org.duckassist.app`. Final F-Droid/production releases set `debuggable false`.
+
+### DuckDuckGo Email Protection (`@duck.com`)
+1. Open **Settings → Email Protection (`@duck.com`)** and tap **Open Web** (or visit `https://duckduckgo.com/email` in a desktop browser) to sign in with your `@duck.com` address.
+2. Copy your DuckDuckGo Email API token (from your browser's **DevTools → Network → `quack.duckduckgo.com` → Request Headers → `Authorization: Bearer <token>`**, or from Qwacky/Bitwarden) and paste it into **DuckDuckGo Email API Token**.
+3. Tap **Generate Alias** to create a random `@duck.com` alias and copy it to your clipboard.
+4. *(Optional)* Enable **Text Selection Menu Shortcut** (disabled by default) to add **Generate `@duck.com` Alias** to Android's text-selection floating menu alongside **Ask duck.ai**.
 
 ## screenshots
 
