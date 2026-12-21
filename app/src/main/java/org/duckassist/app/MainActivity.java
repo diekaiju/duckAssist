@@ -144,6 +144,118 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void maybeShowSupportPrompt() {
+        if (isFinishing() || isDestroyed() || isSafeMode) return;
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        if (prefs.getBoolean("kofi_prompt_dismissed_forever", false)) return;
+
+        int launchCount = prefs.getInt("kofi_launch_count", 0) + 1;
+        int lastSeenVersion = prefs.getInt("kofi_last_seen_version", -1);
+        boolean isUpdate = false;
+        if (lastSeenVersion == -1) {
+            isUpdate = prefs.contains("text_zoom")
+                    || new File(getFilesDir(), "duck_chats_cache.json").exists()
+                    || getDatabasePath("duck_chats.db").exists();
+        } else if (lastSeenVersion < BuildConfig.VERSION_CODE) {
+            isUpdate = true;
+        }
+
+        prefs.edit()
+                .putInt("kofi_launch_count", launchCount)
+                .putInt("kofi_last_seen_version", BuildConfig.VERSION_CODE)
+                .apply();
+
+        if (!isUpdate) {
+            if (launchCount < 5) return;
+            long now = System.currentTimeMillis();
+            long nextPromptTime = prefs.getLong("kofi_next_prompt_time", 0L);
+            if (nextPromptTime > now) return;
+        }
+
+        showKofiSupportDialog();
+    }
+
+    private void showKofiSupportDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        android.app.Dialog dialog = new android.app.Dialog(MainActivity.this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        WebView webView = new WebView(MainActivity.this);
+        webView.setBackgroundColor(Color.TRANSPARENT);
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+
+        final long thirtyDaysMs = 30L * 24L * 60L * 60L * 1000L;
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void openKofi() {
+                getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
+                        .edit()
+                        .putLong("kofi_next_prompt_time", System.currentTimeMillis() + thirtyDaysMs)
+                        .apply();
+                runOnUiThread(() -> {
+                    dialog.dismiss();
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/D6L120QPE4")));
+                    } catch (Throwable ignored) {
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public void remindLater() {
+                getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
+                        .edit()
+                        .putLong("kofi_next_prompt_time", System.currentTimeMillis() + thirtyDaysMs)
+                        .apply();
+                runOnUiThread(dialog::dismiss);
+            }
+
+            @JavascriptInterface
+            public void dismissForever() {
+                getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)
+                        .edit()
+                        .putBoolean("kofi_prompt_dismissed_forever", true)
+                        .apply();
+                runOnUiThread(dialog::dismiss);
+            }
+        }, "AndroidKofi");
+
+        String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1.0'>"
+                + "<style>"
+                + ":root{--bg:#212226;--text:#f5f6f7;--sub:#9fa2a6;--border:#2c2d30;--btn:#2c2d32;}"
+                + "@media(prefers-color-scheme:light){:root{--bg:#ffffff;--text:#222222;--sub:#656565;--border:#e5e5e5;--btn:#f0f0f0;}}"
+                + "*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;}"
+                + "body{background:transparent;display:flex;align-items:center;justify-content:center;padding:16px;}"
+                + ".card{width:100%;max-width:340px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:22px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.35);}"
+                + "h2{font-size:17px;font-weight:700;margin-bottom:8px;}"
+                + "p{font-size:13px;color:var(--sub);line-height:1.45;margin-bottom:16px;}"
+                + ".kofi-btn{display:inline-block;cursor:pointer;border:none;background:none;padding:0;margin-bottom:14px;}"
+                + ".kofi-btn img{height:32px;width:auto;display:block;}"
+                + ".actions{display:flex;gap:8px;justify-content:center;}"
+                + ".sec{flex:1;background:var(--btn);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:12.5px;font-weight:600;cursor:pointer;}"
+                + "</style></head><body><div class='card'>"
+                + "<h2>Enjoying duckAssist?</h2>"
+                + "<p>duckAssist is free, open-source, and ad-free. If it helps you, consider supporting the developer!</p>"
+                + "<button class='kofi-btn' onclick='AndroidKofi.openKofi()'><img src='kofi_button.svg' alt='Support on Ko-fi'></button>"
+                + "<div class='actions'>"
+                + "<button class='sec' onclick='AndroidKofi.remindLater()'>Later</button>"
+                + "<button class='sec' onclick='AndroidKofi.dismissForever()'>Don&#39;t show again</button>"
+                + "</div></div></body></html>";
+
+        webView.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null);
+        dialog.setContentView(webView);
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        }
+    }
+
     private void runAutoDeleteChatsIfNeeded(WebView view, String url) {
         if (view == null || hasRunAutoDeleteThisSession) return;
         if (url == null || (!url.startsWith("https://duck.ai") && !url.startsWith("https://duckduckgo.com"))) return;
@@ -1229,6 +1341,12 @@ public class MainActivity extends Activity {
         webSettings.setGeolocationEnabled(false);
 
         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        if (!prefs.contains("experimental_blob_capture")) {
+            boolean isExistingUser = !prefs.getAll().isEmpty()
+                    || new File(getFilesDir(), "duck_chats_cache.json").exists()
+                    || getDatabasePath("duck_chats.db").exists();
+            prefs.edit().putBoolean("experimental_blob_capture", isExistingUser).apply();
+        }
         java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 String cached = ChatDatabaseHelper.getInstance(MainActivity.this).getCachedChatsJson();
@@ -1417,6 +1535,9 @@ public class MainActivity extends Activity {
             handleIntent(getIntent(), false);
         }
         FreeDroidWarn.showWarningOnUpgrade(this, BuildConfig.VERSION_CODE);
+        if (!(this instanceof ChatActivity)) {
+            new Handler(Looper.getMainLooper()).postDelayed(this::maybeShowSupportPrompt, 1500);
+        }
     }
 
     @JavascriptInterface

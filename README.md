@@ -46,6 +46,10 @@ You can download **duckAssist** from:
 ### External Navigation
 Simply click on any link or citation provided by the AI. The app will instantly launch your preferred mobile browser to view the content, leaving your AI conversation perfectly preserved in duckAssist.
 
+### Exporting & Backing Up Data
+- **In-App Export:** Open **Settings → Data & Privacy → Export All Chats** to save your conversations to `Downloads/duck.ai/` as a `.zip` of individual Markdown files or clean `.json`, or open any chat in **Saved Chats Viewer** and tap the download icon to export it as `.md`.
+- **Pre-Release `adb` Access (`debuggable true`):** Pre-release builds may temporarily enable `debuggable true`, allowing users with USB debugging (`adb`) to inspect or back up app data via `adb shell run-as org.duckassist.app`. Final F-Droid/production releases set `debuggable false`.
+
 ## screenshots
 
 <p align="center">
